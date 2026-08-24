@@ -1,0 +1,1832 @@
+
+
+
+<?php
+function cn_qc_discount_form() {
+	//mojjammal
+	include ('../admin/connection.php');
+	$user_id = $_SESSION ['SESS_MEMBER_ID'];
+	
+	?>
+<form method="POST" action="index.php" id="cn_qc_discount_form"  enctype="multipart/form-data" >
+	<input type="hidden" name="sql" value="cn_qc_discount_form_submit">
+	<input type="hidden" name="user_from_id" value="<?php echo uniqid($user_id.'_') ?>">
+
+	<div class="box">
+		<div class="box-header">
+			<h2>QUALITY DISCOUNT CREDIT NOTE ENTRY FORM</h2>
+
+			<div class="box-icon">
+
+				<a class="btn-max"></a> <a class="btn-close"><i class="fa fa-times"></i></a>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-md-2">
+				<span class="label label-primary">SEASON</span> <select
+					class="form-control" id="season" name="season">
+					<?php
+	// $SQL="select * from tbl_customer where cust_code not in(select cust_code form tbl_cn_ncd_commission)";
+	$SQL = "select ord_season,ord_season_year from tbl_released_order_om group by ord_season,ord_season_year order by ord_season_year, ord_season ";
+	
+	$rs = odbc_exec ( $conn_db, $SQL );
+	while ( odbc_fetch_row ( $rs ) ) {
+		$ord_season = odbc_result ( $rs, "ord_season" ) . odbc_result ( $rs, "ord_season_year" );
+		;
+		echo '<option value="' . $ord_season . '">' . $ord_season . '</option>';
+	}
+	?>
+				</select>
+			</div>
+			<div class="col-md-3">
+				<span class="label label-primary">Customer</span> <SELECT
+					name="cust_code" id="cust_code" CLASS="form-control"
+					required="required">
+					<OPTION>SELECT CUSTOMER</OPTION>
+						
+							<?php
+	// $SQL="select * from tbl_customer where cust_code not in(select cust_code form tbl_cn_ncd_commission)";
+	$SQL = "select * from tbl_cn_ncd_commission";
+	
+	$rs = odbc_exec ( $conn_db, $SQL );
+	while ( odbc_fetch_row ( $rs ) ) {
+		$cust_code = odbc_result ( $rs, "cust_code" );
+		$cust_name = odbc_result ( $rs, "cust_name" );
+		echo '<option value="' . $cust_code . '">' . $cust_name . '</option>';
+	}
+	?>
+						</SELECT>
+			</div>
+			<div class="col-md-2">
+			<span class="label label-primary">Debit Note Ref No</span> 
+			<input type="text"	name="dn_ref_no" class="form-control"	required="required">
+			</div>
+			
+			<div class="col-md-2">
+			<span class="label label-primary">Debit Note Date</span> 
+			<input type="text"	name="dn_date" class="form-control datepicker"	required="required">
+			</div>
+			
+			<div class="col-md-3">
+			<span class="label label-primary">Debit Note Attachment</span> 
+			<input type="file" name="dn_attachment" id="dn_attachment" class="form-control">
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-md-7" id="commission_info_stop"></div>
+			<div class="col-md-1 col-md-offset-1">
+			<span class="label label-primary">
+				<i class="fa fa-eur"></i>
+				<i class="fa fa-arrow-right"></i>
+				<i class="fa fa-usd"></i>Factor</span> 
+			<input name="conv_factor" id="conv_factor" class="form-control" value="0" >
+			</div>
+			<div class="col-md-3">
+				<span class="label label-primary">Reason</span>
+				<SELECT name="reason_code" id="reason_code" CLASS="form-control" required="required">
+					<OPTION value="Mold">Mold</OPTION>
+					<OPTION value="Missing">Missing</OPTION>
+					<OPTION value="Packaging">Packaging</OPTION>
+					<OPTION value="Wrong Shoes">Wrong Shoes</OPTION>
+					<OPTION value="Workmanships">Workmanships</OPTION>
+				</SELECT>
+			</div>
+			</div>
+
+		<div class="box-content">
+			<div class="row">
+
+
+				<div class="row-fluid">
+					<div class="col-md-12">
+						<div class="box-inner">
+
+
+							<div class="form-group">
+								<div class="hide alert badge-red " role="alert" id="warning"
+									style="color: #FFFFFF;"></div>
+
+								<div class="my-box table-responsive" id="my-box"
+									style="height: 200px;">
+									<table id="table_dynamic"
+										class="table table-fixed table-condensed table-bordered table-hover">
+										<thead>
+											<tr>
+												<th>Shop Order No</th>
+												<th>Customer Item</th>
+												<th>Article</th>
+												<th>Last</th>
+												<th>PO Date</th>
+												<th>Registered Claim</th>
+												<th>Order Qty</th>
+												<th>Unit Price</th>
+												<th>Defect Qty</th>
+												<th>Per Unit Claim</th>
+												<th>Discount</th>
+												<th></th>
+											</tr>
+										</thead>
+										<tbdoy>
+										<tr></tr>
+										</tbody>
+									
+									</table>
+								</div>
+							</div>
+
+							<div class="row">
+								<div class="col-md-2">
+									<span> Freight Cost</span> <input type="text"
+										class="form-control" name="freight_cost" id="freight_cost"
+										value="0">
+								</div>
+								<div class="col-md-2">
+									<span>Miscellaneous</span> <input type="text"
+										class="form-control" name="miscellaneous" id="miscellaneous"
+										value="0">
+								</div>
+								<div class="col-md-2 pull-right">
+									<span class="label label-success">Total Discont :</span> <input
+										type="text" readonly class="form-control"
+										name="h_total_dis_amount" id="h_total_dis_amount" /> <span
+										id="total_dis_amount1"></span>
+								</div>
+							</div>
+							<hr />
+
+							<div lcas="row">
+								<div class="col-md-6">
+									<div class="row">
+										<div class="col-md-4">
+											<span class="label label-primary">SHOP ORDER</span><br /> <input
+												id="shop_order_no" type="text" class=" form-control"
+												placeholder="Shop Order" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">CUSTOMER ITEM</span><br />
+											<span id="cust_item_no" class="badge"></span> <input
+												id="h_cust_item_no" type="hidden" class=" form-control"
+												placeholder="Customer Article" />
+										</div>
+
+										<div class="col-md-2">
+											<span class="label label-primary">APEX SALES PART</span><br />
+											<span id="apex_sales_part" class="badge"></span> <input
+												id="h_apex_sales_part" type="hidden" class=" form-control"
+												placeholder="Article" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">LAST</span><br /> <span
+												id="last" class="badge"></span> <input id="h_last"
+												type="hidden" class=" form-control" placeholder="Last" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">PO Date</span><br /> <span
+												id="cust_po_date" class="badge"></span> <input
+												id="h_cust_po_date" type="hidden" class=" form-control"
+												placeholder="Last" />
+										</div>
+
+									</div>
+
+								</div>
+								<div class="col-md-6">
+									<div class="row">
+										<input id="h_price" type="hidden" class=" form-control"
+											placeholder="Price" />
+										<div class="col-md-2">
+											<span class="label label-primary">Order Qty</span><br /> <span
+												id="orderqty" class="label label-default"></span> <input
+												id="h_orderqty" type="hidden" class=" form-control"
+												placeholder="Price" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">QC Ref No</span><br /> <span
+												id="qc_ref_no" class=" label label-default"></span> <input
+												id="h_qc_ref_no" type="hidden" class=" form-control"
+												placeholder="qc ref" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">Defect Qty</span><br /> <input
+												id="h_defect_qty" type="text" class=" form-control"
+												placeholder="Defect Qty" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">Unit Cost</span><br /> <input
+												type="text" value="0" class="form-control" id="unit_cost"
+												placeholder="Unit Cost"
+												onkeypress="return isNumberKey(event)" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">DISC AMT</span><br /> <input
+												type="text" value="0" class="form-control" id="discount_val"
+												placeholder="Disc Val"
+												onkeypress="return isNumberKey(event)" />
+										</div>
+
+										<div class="col-md-1">
+											<button id="addButton" type="button"
+												class="btn btn-primary btn-sm">
+												<i class="fa fa-plus"></i>
+											</button>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+					</div>
+
+				</div>
+			</div>
+		</div>
+
+		<div class="box-header">
+			<label>Remarks</label>
+		</div>
+		<textarea class="form-control" name="remarks"></textarea>
+
+		<div class="box-header">
+
+			<button type="submit" name="Save" value="Save"
+				class="btn btn-success btn-mini " id="save">
+				<i class="fa fa-save"></i> Save
+			</button>
+
+		</div>
+	</div>
+</form>
+
+
+</head>
+</body>
+
+
+<script type="text/javascript">
+			
+			$(function() {
+				
+				var trid=1;
+				$("#shop_order_no").attr("disabled", "disabled");
+
+				$("input").css({backgroundColor: "#C3CEDA", color: "#000"});
+				
+				$("#cust_code").select2();
+				$("#payment").select2();
+				
+				$("#season").select2();
+
+				$("#dataTable").dataTable();
+
+				$("body").on("change","#cust_code",function(){
+					var customer=$(this).val();
+					console.log(customer);
+					$.ajax({
+						url:"methods/commission_info.php",
+						type:"POST",
+						data:{token:"comission_info",customer:customer},
+						beforeSend:function(){
+							$("#commission_info").html("<i class='fa fa-spinner fa-spin'></i>  Loading");
+						},
+						success: function(result){
+							//$("#commission_info").html(result);
+							$("#shop_order_no").removeAttr('disabled');
+							 Remove_all_row();
+						}
+					});
+
+				});
+			
+
+				$('body').on('blur', '#shop_order_no', function(event) {
+					
+					var shop_order=$(this).val().trim();
+					$.ajax({
+						url:"shop_order.php",
+						type:"POST",
+						data:{token:"shop_order_dtls", input:shop_order},
+						dataType:"json",
+						/* beforeSend: function () {
+							alert("Repeat");
+						}, */
+						success:function(data){
+						
+								var article='';
+								var last='';
+								var pice='';
+								var order_id='';
+								var cust_item_no='';
+								var cust_po_date='';
+								var price='';
+								var qc_ref_no='';
+								var orderqty=0;
+								var defect_qty=0;
+								
+								
+							$.each(data, function(i, e) {
+
+								 article=e.apex_sales_part;
+								if(article!=''){
+									 article=e.apex_sales_part;
+									 last=e.last;
+									 pice=e.price;
+									 order_id=e.order_id;
+									 cust_item_no=e.cust_item_no;
+									 qc_ref_no=e.qc_req_code;
+									 orderqty=e.totalqty;
+									 defect_qty=e.defect_qty;
+								var cust_po_date=e.cust_po_date;
+
+									 cust_po_date=cust_po_date.substring(0,10);
+									 price=e.price;
+								 }else if(shop_order!='' && article==''){
+								 	
+								 }
+
+								$("#h_cust_item_no").val(cust_item_no);
+								$("#cust_item_no").html(cust_item_no);
+
+								$("#h_apex_sales_part").val(article);
+								$("#apex_sales_part").html(article);
+
+								$("#h_last").val(last);
+								$("#last").html(last);
+
+								$("#h_cust_po_date").val(cust_po_date);
+								$("#cust_po_date").html(cust_po_date);
+
+								$("#qc_ref_no").html(qc_ref_no);
+								$("#h_qc_ref_no").val(qc_ref_no);
+
+								$("#h_defect_qty").val(defect_qty);
+								$("#defect_qty").html(defect_qty);
+
+
+								$("#h_orderqty").val(orderqty);
+								$("#orderqty").html(orderqty);
+
+								$("#h_price").val(price);
+							//	$("#price").html(price);
+								
+							});
+						
+						}
+						
+					});
+
+				});
+
+				function Remove_all_row(){
+					$('.deleteButton').each(function(){
+						$(this).closest('tr').remove();
+					});
+
+				}				
+
+
+				$('body').on('keypress', '#ex_factory_date', function(event) {
+				
+					var x= event.which;
+					
+					if (x==32){
+					var v1=$('#shop_order_no').val().trim();
+					var returnfield="Ex_Factory_Date";	                
+					var field_id=$(this).attr('id');
+
+					var dataSource='<?php echo base64_encode("(SELECT INV.SHOP_ORDER, SH.[Ex_Factory_Date] FROM [IFS_SHIPMENT] SH, [IFS_CUSTOMER_ORDER_INV_JOIN] INV,  [IFS_CUSTOMER_ORDER_INV_HEAD_UIV] INVH   WHERE INV.INVOICE_ID= INVH.INVOICE_ID AND INVH.SHIPMENT_ID=SH.SHIPMENT_ID   GROUP BY INV.SHOP_ORDER, SH.[Ex_Factory_Date]) a ") ;?>';
+					var condition="  UPPER(shop_order)='"+v1+"'";
+					 search_helper(dataSource,condition,returnfield,field_id);
+						 $('#search_val').show();		 
+					return false;
+					}
+				});
+
+
+
+				$('body').on('keypress', '#shop_order_no', function(event) {
+				
+					var x= event.which;
+					
+					if (x==32){
+					
+					var v2=$(this).val().trim();
+					var v1=$('#cust_code').val().trim();
+					var season=$('#season').val().trim();
+					
+					var returnfield="shop_order_no";
+	                
+					var field_id=$(this).attr('id');
+					var dataSource='<?php echo base64_encode("tbl_released_order_om");?>';
+					var condition=" cust_code='"+v1+"' AND UPPER(shop_order_no)  like UPPER('%"+v2+"%')";
+					
+					 search_helper(dataSource,condition,returnfield,field_id);
+						 $('#search_val').show();		 
+					return false;	
+			
+					}
+				});
+				
+
+				
+				$("body").on("submit","#cn_qc_discount_form",function( event ) {
+					
+					var count = document.getElementById("table_dynamic").getElementsByTagName("tr").length;
+					// var count = $('#table_dynamic').children('tr').length;
+					if(count<3){
+						alert("There is no row added.");
+						event.preventDefault();
+					}else{
+						r=confirm("Do you want to save data ??");
+						if(r==true){
+							return;
+						}else{
+							event.preventDefault();
+						}
+					}
+
+			});
+			
+			
+			
+			var index = -1;
+
+
+
+				
+				$('body').on("click", ".deleteButton", function (e) {
+					var target = e.target;
+					$(target).closest('tr').remove();
+					total_cal();
+
+				});
+					//$("#medicine").select2();
+
+				
+$("body").on("blur","#unit_cost",function(){
+
+	var unit_cost= $("#unit_cost").val();
+	var Qty=$("#h_defect_qty").val();
+	var discount_val=Qty*unit_cost;
+	
+	$("#discount_val").val(discount_val);
+
+});
+
+				
+$("body").on("blur","#discount_val",function(){
+
+	var Qty=$("#h_defect_qty").val();
+	var discount_val=$(this).val();
+	
+	var unit_cost= discount_val/Qty;
+	
+	$("#unit_cost").val(unit_cost);
+
+});
+
+	$("#addButton").click(function () {
+
+				var shop_order_no = $("#shop_order_no").val();
+				var result="0";
+				
+				if(shop_order_no==''){
+					alert("Sorry!!! Please enter a Shop Order No.");
+					$("#shop_order_no").focus();
+					return;
+				}
+				
+				$(".shop_dup").each(function(){
+					var chk_med=$(this).val();
+					if(shop_order_no==chk_med){
+						//if (confirm("This Shop Order already added. Do you Repeat again?") == true) {
+							alert("Sorry!!! This Shop Order already added into list...");
+							//result="0";
+						//} else {
+							result="1";
+						//}
+						return;
+					}
+				});
+				if(result=="1"){
+					return;
+				}
+				var apex_sales_part= $("#h_apex_sales_part").val();
+				var last= $("#h_last").val();
+				var cust_item_no= $("#h_cust_item_no").val();
+				var cust_po_date= $("#h_cust_po_date").val();
+
+				console.log(cust_po_date);
+
+				var qc_req_code=$("#h_qc_ref_no").val();
+
+				var totalqty= $("#h_orderqty").val();
+				
+				var unit_cost= $("#unit_cost").val();
+				var Qty=$("#h_defect_qty").val();
+				var price=$("#h_price").val();
+					unit_cost=roundToTwo(unit_cost);
+				
+
+				var discount_val=0;
+				discount_val=Qty*unit_cost;
+
+					
+				var new_row;
+					new_row ='<tr id="'+trid+'"><td><input type="hidden" class="shop_dup" name="shop_order_no[]" value="'+ shop_order_no +'"/>' + shop_order_no + '</td>';
+					new_row+='<td><input type="hidden" name="cust_item_no[]" value="'+ cust_item_no +'"/>' + cust_item_no + '</td>';
+					new_row+='<td><input type="hidden" name="apex_sales_part[]" value="'+ apex_sales_part +'"/>' + apex_sales_part + '</td>';
+					new_row+='<td><input type="hidden" name="last[]" value="'+ last +'"/>' + last + '</td>';
+					new_row+='<td><input type="hidden" name="cust_po_date[]" value="'+ cust_po_date +'"/>' + cust_po_date + '</td>';
+					new_row+='<td><input type="hidden" name="qc_req_code[]" value="'+ qc_req_code +'"/>' + qc_req_code + '</td>';
+					new_row+='<td><input type="hidden" name="totalqty[]" value="'+ totalqty +'"/>' + totalqty + '</td>';
+					new_row+='<td><input type="hidden" name="price[]" value="'+ price +'"/>' + roundToTwo(price) + '</td>';
+					new_row+='<td><input type="hidden" name="quantity[]" value="'+ Qty +'"/>' + Qty + '</td>';
+					new_row+='<td><input type="hidden" name="unit_cost[]" value="'+ unit_cost +'"/>' + roundToTwo(unit_cost) + '</td>';
+					new_row+='<td><input type="hidden" name="discount_val[]" class="dynamic_row_amount" value="'+ discount_val +'"/>' + roundToTwo(discount_val) + '</td>';
+					new_row+='<td><i class="deleteButton fa fa-close"><i/></td></tr>';
+
+				
+				$("#table_dynamic").append(new_row);
+				$("#shop_order_no").focus();
+				
+				total_cal();
+
+				clear_field();
+
+				$('#ncd').prop('readonly', true);
+				$('#Commission1').prop('readonly', true);
+				$('#Commission2').prop('readonly', true);
+				
+				$('#payment').prop('readonly', true);
+				
+				
+				var obj = $('.my-box');
+				var t = obj.val();
+				if(obj.length){
+					// to put cursor at the end
+					obj.focus().val(obj.val());
+					// to scroll the textarea
+					obj.scrollTop(obj.height());
+
+				}
+				
+				 amount=0;
+			
+			});
+
+
+	
+
+
+		$('body').on('blur', '#miscellaneous', function(event) {
+			total_cal();
+		});
+
+		$('body').on('blur', '#freight_cost', function(event) {
+			total_cal();
+		});
+
+	
+});
+
+	function clear_field(){
+		$("#shop_order_no").val("");
+		$("#Quantity").val(0);
+		$("#h_price").val(0);
+		$("#h_apex_sales_part").val("");
+		$("#h_last").val("");
+		$("#h_cust_item_no").val("");
+		$("#h_cust_po_date").val("");
+		$("#price").html("");
+		$("#apex_sales_part").html("");
+		$("#last").html("");
+		$("#cust_item_no").html("");
+		$("#cust_po_date").html("");	
+		$("#ex_factory_date").val("");
+		$("#discount").val(0);
+		$("#discount_val").val(0);
+		$("#orderqty").html("");
+		$("#h_orderqty").val(0);
+		$("#h_defect_qty").val(0);
+		$("#qc_ref_no").html("");
+		$("#unit_cost").val(0);
+	}
+	
+
+	function total_cal(){
+		var total_amount=0;
+
+		$(".dynamic_row_amount").each(function(){
+			 total_amount +=  parseFloat($(this).val());
+		});
+		total_amount=roundToTwo(total_amount);
+		
+		var miscellaneous= parseFloat($("#miscellaneous").val());
+		var freight_cost=  parseFloat($("#freight_cost").val());
+
+		total_amount+=miscellaneous+freight_cost;
+
+		$("#total_dis_amount").html(total_amount);
+		$("#h_total_dis_amount").val(total_amount);
+		
+
+	}
+	
+	function roundToTwo(num) {    
+		return +(Math.round(num + "e+2")  + "e-2");
+	}
+	
+		function isNumberKey(evt)
+       {
+          var charCode = (evt.which) ? evt.which : event.keyCode;
+          if (charCode != 46 && charCode > 31 
+        &&(charCode < 48 || charCode > 57))
+             return false;
+			else
+          return true;
+       }
+	   
+	   function scrollToBottom(id){
+		  div_height = $("#"+id).height();
+		  div_offset = $("#"+id).offset().top;
+		  window_height = $(window).height();
+		  $('html,body').animate({
+			scrollTop: div_offset-window_height+div_height
+		  },'slow');
+		}
+
+
+	</script>
+
+<?php
+}
+function cn_qc_discount_form_submit() {
+	//mojjammal
+	$user_id = $_SESSION ['SESS_MEMBER_ID'];
+	
+	require ('../admin/connection.php');
+		
+	/* echo "<pre>";
+	print_r($_POST);
+	echo "</pre>";
+	die(); */
+	
+	$user_id = $_SESSION ['SESS_MEMBER_ID'];
+	
+	if ($_SESSION ['prevFormID'] == $_POST ['user_from_id']) :
+		$msg = "Form Already Submitted ";
+		message ( $msg );
+		return false;
+				endif;
+	
+	$_SESSION ['prevFormID'] = $_POST ['user_from_id'];
+	
+	$Return = odbc_autocommit ( $conn_db, FALSE );
+	
+	echo '<div class="box"> <div class="box-content">';
+	
+	// exit;
+	$season = $_POST ["season"];
+	$cust_code = $_POST ["cust_code"];
+	$payment = '';
+	$ncd = 0;
+	$Commission1 = 0;
+	$Commission2 = 0;
+	$h_total_dis_amount = $_POST ["h_total_dis_amount"];
+	$miscellaneous = $_POST ["miscellaneous"];
+	$freight_cost = $_POST ["freight_cost"];
+	$dn_ref_no = $_POST ["dn_ref_no"];
+	$dn_date = $_POST ["dn_date"];
+	$reason_code = $_POST ["reason_code"];
+	$remarks = $_POST ["remarks"];
+	$conv_factor = $_POST ["conv_factor"];
+	$entry_date = date ( "Y-m-d" );
+	
+	if ($conv_factor == '') {
+		$conv_factor = 0;
+	}
+	
+	if ($h_total_dis_amount == '') {
+		$h_total_dis_amount = 0;
+	}
+	
+	if ($miscellaneous == '') {
+		$miscellaneous = 0;
+	}
+	if ($freight_cost == '') {
+		$freight_cost = 0;
+	}
+	
+	$cn_type = "QUALITY DISCOUNT"; // this Form submited for Delay Discount
+	
+	$cn_no_old = ReturnFieldValue ( "tbl_serial_manage", "", "cn_no" );
+	$cn_no = $cn_no_old + 1;
+	
+	odbc_exec ( $conn_db, "UPDATE tbl_serial_manage SET cn_no=cn_no+1" );
+	
+	$dn_attachment = "";
+	$dn_attachment_path = "";
+	if (isset($_FILES['dn_attachment'])) {
+		if ($_FILES["dn_attachment"]["error"] > 0) {
+			$newName = "";
+			$pathAndName = "";
+			echo "Error: " . $_FILES["dn_attachment"]["error"]." - No Attechment Include.";
+		} else {
+			$file_name = $_FILES["dn_attachment"]["name"];
+			$extension = pathinfo($file_name, PATHINFO_EXTENSION);
+			$newName =  'negChirge_'.uniqid($user_id). '.' .$extension;
+			$pathAndName = "upload_files/" . $newName;
+			move_uploaded_file($_FILES["dn_attachment"]["tmp_name"],"upload_files/" . $newName);
+		}
+		$dn_attachment = $newName;
+		$dn_attachment_path = $pathAndName;
+	}
+	
+	$SQL = "INSERT INTO tbl_cn_credit_note_master
+				([cn_no]
+			   ,[season]
+			   ,[cn_type]
+			   ,[cust_code]
+			   ,[payment]
+			   ,[ncd]
+			   ,[Commission1]
+			   ,[Commission2]
+			   ,[freight_cost]
+			   ,[miscellaneous]
+			   ,[total_discount]
+			   ,[remarks]
+			   ,[dn_ref_no]
+			   ,[dn_date]
+			   ,[dn_attachment]
+			   ,[dn_attachment_path]
+			   ,[reason]
+			   ,[conv_factor]
+			   ,[user_id]
+			   ,[entry_date])
+			VALUES(
+				  $cn_no
+				,'$season'
+				,'$cn_type'
+			    ,'$cust_code'
+			    ,'$payment'
+			    , $ncd
+			    , $Commission1
+			    , $Commission2
+			    , $freight_cost
+			    , $miscellaneous
+			    , $h_total_dis_amount
+			    ,'$remarks'
+			    ,'$dn_ref_no'
+			    ,'$dn_date'
+			    ,'$dn_attachment'
+			    ,'$dn_attachment_path'
+			    ,'$reason_code'
+			    , $conv_factor
+			    ,'$user_id'
+			    ,'$entry_date'
+				)";
+	
+	odbc_exec ( $conn_db, $SQL );
+	/* Array Value */
+	$shop_order_no = $_POST ["shop_order_no"];
+	$val = ''; /* Details Data will be added into this variable for Insert Query */
+	foreach ( $shop_order_no as $key => $value ) {
+		$cust_item_no = $_POST ["cust_item_no"] [$key];
+		$apex_sales_part = $_POST ["apex_sales_part"] [$key];
+		$last = $_POST ["last"] [$key];
+		$cust_po_date = DATE ( "Y-m-d", strtotime ( $_POST ["cust_po_date"] [$key] ) );
+		$qc_req_code = $_POST ["qc_req_code"] [$key];
+		//$totalqty = $_POST ["totalqty"] [$key];
+		$price = $_POST ["price"] [$key];
+		$quantity = $_POST ["quantity"] [$key];
+		$c_discount = 0;
+		$discount_p = 0;
+		$amount = 0;
+		$unit_cost = $_POST ["unit_cost"] [$key];
+		$discount_val = $_POST ["discount_val"] [$key];
+		
+		$val .= "($cn_no,'$value', '$cust_item_no', '$apex_sales_part', '$last', '$cust_po_date' ,'$qc_req_code', $price, $quantity, $amount, $c_discount, $discount_p, $unit_cost, $discount_val, '$user_id', '$entry_date') ,";
+	}
+	
+	$val = rtrim ( $val, " ," );
+	
+	$SQL = "INSERT INTO tbl_cn_credit_note_details
+				([cn_no]
+		           ,[shop_order_no]
+		           ,[cust_item_no]
+		           ,[apex_sales_part]
+		           ,[last]
+		           ,[cust_po_date]
+		           ,[qc_req_code]
+		           ,[price]
+		           ,[quantity]
+		           ,[amount]
+		           ,[c_discount]
+		           ,[discount_p]
+		           ,[unit_cost]
+		           ,[discount_val]
+		           ,[user_id]
+		           ,[entry_date])
+			 VALUES $val ";
+	
+	odbc_exec ( $conn_db, $SQL );
+	
+	echo "</div></div>";
+	
+	if (! odbc_error ()) {
+		odbc_commit ( $conn_db );
+		echo '<script language="javascript">	alert("Credit Note ' . $cn_no . ' Save Successfully");	</script>';
+	} else {
+		odbc_rollback ( $conn_db );
+	}
+	odbc_close ( $conn_db );
+}
+
+/* Cn Credit Note Update Form Start */
+function cn_qc_discount_update_form($cn_no) {
+	//mojjammal
+	$user_id = $_SESSION ["SESS_MEMBER_ID"];
+	include ("../admin/connection.php");
+	
+	$SQL = "SELECT [cn_no]
+      ,[cust_code]
+      ,[payment]
+      ,[ncd]
+      ,[Commission1]
+      ,[Commission2]
+      ,[cn_type]
+      ,[freight_cost]
+      ,[miscellaneous]
+      ,[total_discount]
+      ,[remarks]
+	  ,[dn_ref_no]
+      ,[dn_date]
+      ,[dn_attachment]
+      ,[reason]
+      ,[conv_factor]
+      ,[user_id]
+      ,[entry_date]
+      ,[season] FROM tbl_cn_credit_note_master WHERE cn_no=$cn_no ";
+	
+	$rsm = odbc_exec ( $conn_db, $SQL );
+	
+	while ( odbc_fetch_row ( $rsm ) ) {
+		
+		$u_cast_code = trim ( odbc_result ( $rsm, "cust_code" ) );
+		$u_season = odbc_result ( $rsm, "season" );
+		$u_payment = odbc_result ( $rsm, "payment" );
+		$u_ncd = odbc_result ( $rsm, "ncd" );
+		$u_Commission1 = odbc_result ( $rsm, "Commission1" );
+		$u_Commission2 = odbc_result ( $rsm, "Commission2" );
+		$u_freight_cost = odbc_result ( $rsm, "freight_cost" );
+		$u_miscellaneous = odbc_result ( $rsm, "miscellaneous" );
+		$cn_type = odbc_result ( $rsm, "cn_type" );
+		$u_remarks = odbc_result ( $rsm, "remarks" );
+		$u_dn_ref_no = odbc_result ( $rsm, "dn_ref_no" );
+		$u_dn_date = DATE ( "Y-m-d", strtotime ( odbc_result ( $rsm, "dn_date" )) );
+		$conv_factor = odbc_result ( $rsm, "conv_factor" );
+		$u_reason = odbc_result ( $rsm, "reason" );
+		$h_total_dis_amount = odbc_result ( $rsm, "total_discount" );
+	}
+	
+	?>
+
+<form method="POST" action="index.php" id="cn_qc_discount_update_form" enctype="multipart/form-data" >
+	<input type="hidden" name="sql"
+		value="cn_qc_discount_update_form_submit"> <input type="hidden"
+		name="user_from_id" value="<?php echo uniqid($user_id.'_') ?>"> <input
+		type="hidden" name="cn_no" value="<?php echo $cn_no; ?>">
+
+	<div class="box">
+		<div class="box-header">
+			<h2><?php echo "<strong>". $cn_type. " CREDIT NOTE UPDATE FORM </strong><em> [CN No. ".$u_season."/".$u_cast_code."/".$cn_no."]</em>"; ?></h2>
+
+			<div class="box-icon">
+
+				<a class="btn-max"></a> <a class="btn-close"><i class="fa fa-times"></i></a>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-md-2">
+				<span class="label label-primary">SEASON</span> <input type="text"
+					class="form-control" id="season" name="season"
+					value="<?php echo $u_season; ?>" readonly>
+
+			</div>
+			<div class="col-md-3">
+				<span class="label label-primary">Customer</span> <SELECT
+					name="cust_code" id="cust_code" CLASS="form-control"
+					required="required" readonly>
+							<?php
+	// $SQL="select * from tbl_customer where cust_code not in(select cust_code form tbl_cn_ncd_commission)";
+	$SQL = "select * from tbl_cn_ncd_commission where cust_code='$u_cast_code'";
+	
+	$rs = odbc_exec ( $conn_db, $SQL );
+	while ( odbc_fetch_row ( $rs ) ) {
+		$cust_code = trim ( odbc_result ( $rs, "cust_code" ) );
+		$cust_name = odbc_result ( $rs, "cust_name" );
+		echo '<option value="' . $cust_code . '"  ' . ($u_cast_code == $cust_code ? "Selected" : "") . '>' . $cust_name . '</option>';
+	}
+	?>
+						</SELECT>
+			</div>
+			<div class="col-md-2">
+			<span class="label label-primary">Debit Note Ref No</span> 
+			<input type="text"	name="dn_ref_no" class="form-control"	required="required" value="<?php echo $u_dn_ref_no; ?>" >
+			</div>
+			
+			<div class="col-md-2">
+			<span class="label label-primary">Debit Note Date</span> 
+			<input type="text"	name="dn_date" class="form-control datepicker"	required="required" value="<?php echo $u_dn_date; ?>" >
+			</div>
+			
+			<div class="col-md-3">
+			<span class="label label-primary">Debit Note Attachment</span> 
+			<input type="file" name="dn_attachment" id="dn_attachment" class="form-control" >
+			</div>
+			
+			
+		</div>
+		<div class="row">
+			<div class="col-md-7" id="commission_info1"></div>
+			<div class="col-md-1 col-md-offset-1">
+			<span class="label label-primary">
+				<i class="fa fa-eur"></i>
+				<i class="fa fa-arrow-right"></i>
+				<i class="fa fa-usd"></i>Factor</span> 
+			<input name="conv_factor" id="conv_factor" class="form-control" value="<?php echo $conv_factor; ?>" >
+			</div>
+
+			<div class="col-md-3">
+				<span class="label label-primary">Reason</span>
+				<SELECT name="reason_code" id="reason_code" CLASS="form-control" required="required">
+					<OPTION value="Mold" <?php if ($u_reason == "Mold"){echo "Selected";} ?> >Mold</OPTION>
+					<OPTION value="Missing" <?php if ($u_reason == "Missing"){echo "Selected";} ?> >Missing</OPTION>
+					<OPTION value="Packaging" <?php if ($u_reason == "Packaging"){echo "Selected";} ?> >Packaging</OPTION>
+					<OPTION value="Wrong Shoes" <?php if ($u_reason == "Wrong Shoes"){echo "Selected";} ?> >Wrong Shoes</OPTION>
+					<OPTION value="Workmanships" <?php if ($u_reason == "Workmanships"){echo "Selected";} ?>>Workmanships</OPTION>
+				</SELECT>
+			</div>
+			</div>
+			
+
+		<div class="box-content">
+			<div class="row">
+
+				<div class="row-fluid">
+					<div class="col-md-12">
+						<div class="box-inner">
+
+							<div class="form-group">
+								<div class="hide alert badge-red " role="alert" id="warning"
+									style="color: #FFFFFF;"></div>
+
+								<div class="my-box " id="my-box" style="height: 200px;">
+									<div class="table-responsive">
+										<table id="table_dynamic"
+											class="table table-fixed table-condensed table-bordered table-hover">
+											<thead>
+												<tr>
+													<th>Shop Order No</th>
+													<th>Customer Item</th>
+													<th>Article</th>
+													<th>Last</th>
+													<th>PO Date</th>
+													<th>Registered Claim</th>
+													<th>Unit Price</th>
+													<th>Defect Qty</th>
+													<th>Per Unit Claim</th>
+													<th>Discount</th>
+													<th></th>
+												</tr>
+											</thead>
+											<tbdoy>
+							<?php
+	$trid = 500;
+	$total_ds = 0;
+	
+	$SQL = "SELECT * FROM tbl_cn_credit_note_details WHERE cn_no=$cn_no ";
+	
+	$rsd = odbc_exec ( $conn_db, $SQL );
+	
+	while ( odbc_fetch_row ( $rsd ) ) {
+		$new_row = '';
+		$shop_order_no = odbc_result ( $rsd, "shop_order_no" );
+		$cust_item_no = odbc_result ( $rsd, "cust_item_no" );
+		$apex_sales_part = odbc_result ( $rsd, "apex_sales_part" );
+		$last = odbc_result ( $rsd, "last" );
+		$cust_po_date = date ( "Y-m-d", strtotime ( odbc_result ( $rsd, "cust_po_date" ) ) );
+		$qc_req_code = odbc_result ( $rsd, "qc_req_code" );
+		//$delay_day = odbc_result ( $rsd, "delay_day" );
+		
+		$price = round ( odbc_result ( $rsd, "price" ), 2 );
+		$quantity = round ( odbc_result ( $rsd, "quantity" ), 2 );
+		$amount = round ( odbc_result ( $rsd, "amount" ), 2 );
+		$c_discount = (odbc_result ( $rsd, "c_discount" ));
+		$discount_p = (odbc_result ( $rsd, "discount_p" ));
+		$unit_cost = odbc_result ( $rsd, "unit_cost" );
+		$discount_val = (odbc_result ( $rsd, "discount_val" ));
+		
+		$new_row .= '<tr id="' . $trid . '"><td><input type="hidden" class="shop_dup" name="shop_order_no[]" value="' . $shop_order_no . '"/>' . $shop_order_no . '</td>';
+		$new_row .= '<td><input type="hidden" name="cust_item_no[]" value="' . $cust_item_no . '"/>' . $cust_item_no . '</td>';
+		$new_row .= '<td><input type="hidden" name="apex_sales_part[]" value="' . $apex_sales_part . '"/>' . $apex_sales_part . '</td>';
+		$new_row .= '<td><input type="hidden" name="last[]" value="' . $last . '"/>' . $last . '</td>';
+		$new_row .= '<td><input type="hidden" name="cust_po_date[]" value="' . $cust_po_date . '"/>' . $cust_po_date . '</td>';
+		$new_row .= '<td><input type="hidden" name="qc_req_code[]" value="' . $qc_req_code . '"/>' . $qc_req_code . '</td>';
+		$new_row .= '<td><input type="hidden" name="price[]" value="' . $price . '"/>' . $price . '</td>';
+		$new_row .= '<td><input type="hidden" name="quantity[]" value="' . $quantity . '"/>' . $quantity . '</td>';
+		$new_row .= '<td><input type="hidden" name="unit_cost[]" value="' . $unit_cost . '"/>' . round ( $unit_cost, 2 ) . '</td>';
+		$new_row .= '<td><input type="hidden" name="discount_val[]" class="dynamic_row_amount" value="' . $discount_val . '"/>' . round ( $discount_val, 2 ) . '</td>';
+		$new_row .= '<td><i class="deleteButton fa fa-close"><i/></td></tr>';
+		
+		echo $new_row;
+		
+		$total_ds += $discount_val;
+	}
+	?>
+							</tbody>
+										
+										</table>
+									</div>
+								</div>
+							</div>
+
+
+							<div class="row">
+								<div class="col-md-2">
+									<span> Freight Cost</span> <input type="text"
+										class="form-control" name="freight_cost" id="freight_cost"
+										value="<?php echo round($u_freight_cost,2); ?>">
+								</div>
+								<div class="col-md-2">
+									<span>Miscellaneous</span> <input type="text"
+										class="form-control" name="miscellaneous" id="miscellaneous"
+										value="<?php echo round($u_miscellaneous,2); ?>">
+								</div>
+								<div class="col-md-2 pull-right">
+									<span class="label label-success">Total Discont :</span> <input
+										type="text" readonly class="form-control"
+										name="h_total_dis_amount" id="h_total_dis_amount"
+										value="<?php echo round($h_total_dis_amount,2); ?>" /> <span
+										id="total_dis_amount1"></span>
+								</div>
+							</div>
+
+							<hr />
+
+							<div lcas="row">
+								<div class="col-md-6">
+									<div class="row">
+										<div class="col-md-4">
+											<span class="label label-primary">SHOP ORDER</span><br /> <input
+												id="shop_order_no" type="text" class=" form-control"
+												placeholder="Shop Order" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">CUSTOMER ITEM</span><br />
+											<span id="cust_item_no" class="badge"></span> <input
+												id="h_cust_item_no" type="hidden" class=" form-control"
+												placeholder="Customer Article" />
+										</div>
+
+										<div class="col-md-2">
+											<span class="label label-primary">APEX SALES PART</span><br />
+											<span id="apex_sales_part" class="badge"></span> <input
+												id="h_apex_sales_part" type="hidden" class=" form-control"
+												placeholder="Article" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">LAST</span><br /> <span
+												id="last" class="badge"></span> <input id="h_last"
+												type="hidden" class=" form-control" placeholder="Last" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">PO Date</span><br /> <span
+												id="cust_po_date" class="badge"></span> <input
+												id="h_cust_po_date" type="hidden" class=" form-control"
+												placeholder="Last" />
+										</div>
+
+									</div>
+
+								</div>
+								<div class="col-md-6">
+									<div class="row">
+										<input id="h_price" type="hidden" class=" form-control"
+											placeholder="Price" />
+										<div class="col-md-2">
+											<span class="label label-primary">Order Qty</span><br /> <span
+												id="orderqty" class="label label-default"></span> <input
+												id="h_orderqty" type="hidden" class=" form-control"
+												placeholder="Price" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">QC Ref No</span><br /> <span
+												id="qc_ref_no" class=" label label-default"></span> <input
+												id="h_qc_ref_no" type="hidden" class=" form-control"
+												placeholder="qc ref" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">Defect Qty</span><br /> <input
+												id="h_defect_qty" type="text" class=" form-control"
+												placeholder="Defect Qty" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">Unit Cost</span><br /> <input
+												type="text" value="0" class="form-control" id="unit_cost"
+												placeholder="Unit Cost"
+												onkeypress="return isNumberKey(event)" />
+										</div>
+										<div class="col-md-2">
+											<span class="label label-primary">DISC AMT</span><br /> <input
+												type="text" value="0" class="form-control" id="discount_val"
+												placeholder="Disc Val"
+												onkeypress="return isNumberKey(event)" />
+										</div>
+
+										<div class="col-md-1">
+											<button id="addButton" type="button"
+												class="btn btn-primary btn-sm">
+												<i class="fa fa-plus"></i>
+											</button>
+										</div>
+									</div>
+								</div>
+							</div>
+
+
+						</div>
+
+					</div>
+
+				</div>
+			</div>
+		</div>
+		<div class="box-header">Remarks</div>
+		<textarea class="form-control" name="remarks"><?php echo $u_remarks; ?></textarea>
+		<div class="box-header">
+
+			<button type="submit" name="Save" value="Update"
+				class="btn btn-success btn-mini " id="save">
+				<i class="fa fa-save"></i> Update
+			</button>
+
+		</div>
+	</div>
+</form>
+
+
+</head>
+</body>
+
+
+
+<script type="text/javascript">
+			
+			$(function() {
+				
+				
+				var trid=1;
+				
+				$("input").css({backgroundColor: "#C3CEDA", color: "#000"});
+				
+				$("#cust_code").select2();
+				
+				$("#dataTable").dataTable();
+
+				$("body").on("change","#cust_code",function(){
+					var customer=$(this).val();
+					console.log(customer);
+					$.ajax({
+						url:"methods/commission_info.php",
+						type:"POST",
+						data:{token:"comission_info",customer:customer},
+						beforeSend:function(){
+							$("#commission_info").html("<i class='fa fa-spinner fa-spin'></i>  Loading");
+						},
+						success: function(result){
+							//$("#commission_info").html(result);
+							$("#shop_order_no").removeAttr('disabled');
+							 Remove_all_row();
+						}
+					});
+
+				});
+			
+
+				$('body').on('blur', '#shop_order_no', function(event) {
+					
+					var shop_order=$(this).val().trim();
+					$.ajax({
+						url:"shop_order.php",
+						type:"POST",
+						data:{token:"shop_order_dtls", input:shop_order},
+						dataType:"json",
+						success:function(data){
+						
+								var article='';
+								var last='';
+								var pice='';
+								var order_id='';
+								var cust_item_no='';
+								var cust_po_date='';
+								var price='';
+								var qc_ref_no='';
+								var orderqty=0;
+								var defect_qty=0;
+							$.each(data, function(i, e) {
+
+								 article=e.apex_sales_part;
+								if(article!=''){
+									 article=e.apex_sales_part;
+									 last=e.last;
+									 pice=e.price;
+									 order_id=e.order_id;
+									 cust_item_no=e.cust_item_no;
+									 qc_ref_no=e.qc_req_code;
+									 orderqty=e.totalqty;
+									 defect_qty=e.defect_qty;
+								var cust_po_date=e.cust_po_date;
+
+									 cust_po_date=cust_po_date.substring(0,10);
+									 price=e.price;
+								 }else if(shop_order!='' && article==''){
+								 	
+								 }
+
+								$("#h_cust_item_no").val(cust_item_no);
+								$("#cust_item_no").html(cust_item_no);
+
+								$("#h_apex_sales_part").val(article);
+								$("#apex_sales_part").html(article);
+
+								$("#h_last").val(last);
+								$("#last").html(last);
+
+								$("#h_cust_po_date").val(cust_po_date);
+								$("#cust_po_date").html(cust_po_date);
+
+								$("#qc_ref_no").html(qc_ref_no);
+								$("#h_qc_ref_no").val(qc_ref_no);
+
+								$("#h_defect_qty").val(defect_qty);
+								$("#defect_qty").html(defect_qty);
+
+
+								$("#h_orderqty").val(orderqty);
+								$("#orderqty").html(orderqty);
+
+								$("#h_price").val(price);
+							//	$("#price").html(price);
+								
+							});
+						
+						}
+					});
+
+				});
+
+				function Remove_all_row(){
+					$('.deleteButton').each(function(){
+						$(this).closest('tr').remove();
+					});
+
+				}				
+
+
+				$('body').on('keypress', '#ex_factory_date', function(event) {
+				
+					var x= event.which;
+					
+					if (x==32){
+					var v1=$('#shop_order_no').val().trim();
+					var returnfield="Ex_Factory_Date";	                
+					var field_id=$(this).attr('id');
+
+					var dataSource='<?php echo base64_encode("(SELECT INV.SHOP_ORDER, SH.[Ex_Factory_Date] FROM [IFS_SHIPMENT] SH, [IFS_CUSTOMER_ORDER_INV_JOIN] INV,  [IFS_CUSTOMER_ORDER_INV_HEAD_UIV] INVH   WHERE INV.INVOICE_ID= INVH.INVOICE_ID AND INVH.SHIPMENT_ID=SH.SHIPMENT_ID   GROUP BY INV.SHOP_ORDER, SH.[Ex_Factory_Date]) a ") ;?>';
+					var condition="  UPPER(shop_order)='"+v1+"'";
+					 search_helper(dataSource,condition,returnfield,field_id);
+						 $('#search_val').show();		 
+					return false;
+					}
+				});
+
+
+
+				$('body').on('keypress', '#shop_order_no', function(event) {
+				
+					var x= event.which;
+					
+					if (x==32){
+					
+					var v2=$(this).val().trim();
+					var v1=$('#cust_code').val().trim();
+					var season=$('#season').val().trim();
+					
+					var returnfield="shop_order_no";
+	                
+					var field_id=$(this).attr('id');
+					var dataSource='<?php echo base64_encode("tbl_released_order_om");?>';
+					var condition=" cust_code='"+v1+"' AND UPPER(shop_order_no)  like UPPER('%"+v2+"%')";
+					
+					 search_helper(dataSource,condition,returnfield,field_id);
+						 $('#search_val').show();		 
+					return false;	
+			
+					}
+				});
+				
+
+				
+				$("body").on("submit","#cn_qc_discount_form",function( event ) {
+					
+					var count = document.getElementById("table_dynamic").getElementsByTagName("tr").length;
+					// var count = $('#table_dynamic').children('tr').length;
+					if(count<3){
+						alert("There is no row added.");
+						event.preventDefault();
+					}else{
+						r=confirm("Do you want to save data ??");
+						if(r==true){
+							return;
+						}else{
+							event.preventDefault();
+						}
+					}
+
+			});
+			
+			
+			
+			var index = -1;
+
+
+
+				
+				$('body').on("click", ".deleteButton", function (e) {
+					var target = e.target;
+					$(target).closest('tr').remove();
+					total_cal();
+
+				});
+					//$("#medicine").select2();
+
+				
+$("body").on("blur","#unit_cost",function(){
+
+	var unit_cost= $("#unit_cost").val();
+	var Qty=$("#h_defect_qty").val();
+	var discount_val=Qty*unit_cost;
+	
+	$("#discount_val").val(discount_val);
+
+});
+
+				
+$("body").on("blur","#discount_val",function(){
+
+	var Qty=$("#h_defect_qty").val();
+	var discount_val=$(this).val();
+	
+	var unit_cost= discount_val/Qty;
+	
+	$("#unit_cost").val(unit_cost);
+
+});
+
+	$("#addButton").click(function () {
+
+				var shop_order_no = $("#shop_order_no").val();
+				var result="0";
+				
+				if(shop_order_no==''){
+					alert("Sorry!!! Please enter a Shop Order No.");
+					$("#shop_order_no").focus();
+					return;
+				}
+				
+				$(".shop_dup").each(function(){
+					var chk_med=$(this).val();
+					if(shop_order_no==chk_med){
+						alert("Sorry!!! This Shop Order already added into list...");
+						result="1";
+						return;
+					}
+				});
+				if(result=="1"){
+					return;
+				}
+				var apex_sales_part= $("#h_apex_sales_part").val();
+				var last= $("#h_last").val();
+				var cust_item_no= $("#h_cust_item_no").val();
+				var cust_po_date= $("#h_cust_po_date").val();
+
+				console.log(cust_po_date);
+
+				var qc_req_code=$("#h_qc_ref_no").val();
+
+				var totalqty= $("#h_orderqty").val();
+				
+				var unit_cost= $("#unit_cost").val();
+				var Qty=$("#h_defect_qty").val();
+				var price=$("#h_price").val();
+					unit_cost=roundToTwo(unit_cost);
+				
+
+				var discount_val=0;
+				discount_val=Qty*unit_cost;
+
+					
+				var new_row;
+					new_row ='<tr id="'+trid+'"><td><input type="hidden" class="shop_dup" name="shop_order_no[]" value="'+ shop_order_no +'"/>' + shop_order_no + '</td>';
+					new_row+='<td><input type="hidden" name="cust_item_no[]" value="'+ cust_item_no +'"/>' + cust_item_no + '</td>';
+					new_row+='<td><input type="hidden" name="apex_sales_part[]" value="'+ apex_sales_part +'"/>' + apex_sales_part + '</td>';
+					new_row+='<td><input type="hidden" name="last[]" value="'+ last +'"/>' + last + '</td>';
+					new_row+='<td><input type="hidden" name="cust_po_date[]" value="'+ cust_po_date +'"/>' + cust_po_date + '</td>';
+					new_row+='<td><input type="hidden" name="qc_req_code[]" value="'+ qc_req_code +'"/>' + qc_req_code + '</td>';
+					new_row+='<td><input type="hidden" name="price[]" value="'+ price +'"/>' + roundToTwo(price) + '</td>';
+					new_row+='<td><input type="hidden" name="quantity[]" value="'+ Qty +'"/>' + Qty + '</td>';
+					new_row+='<td><input type="hidden" name="unit_cost[]" value="'+ unit_cost +'"/>' + roundToTwo(unit_cost) + '</td>';
+					new_row+='<td><input type="hidden" name="discount_val[]" class="dynamic_row_amount" value="'+ discount_val +'"/>' + roundToTwo(discount_val) + '</td>';
+					new_row+='<td><i class="deleteButton fa fa-close"><i/></td></tr>';
+
+				
+				$("#table_dynamic").append(new_row);
+				$("#shop_order_no").focus();
+				
+				total_cal();
+
+				clear_field();
+
+				$('#ncd').prop('readonly', true);
+				$('#Commission1').prop('readonly', true);
+				$('#Commission2').prop('readonly', true);
+				
+				$('#payment').prop('readonly', true);
+				
+				
+				var obj = $('.my-box');
+				var t = obj.val();
+				if(obj.length){
+					// to put cursor at the end
+					obj.focus().val(obj.val());
+					// to scroll the textarea
+					obj.scrollTop(obj.height());
+
+				}
+				
+				 amount=0;
+			
+			});
+
+
+	
+
+
+		$('body').on('blur', '#miscellaneous', function(event) {
+			total_cal();
+		});
+
+		$('body').on('blur', '#freight_cost', function(event) {
+			total_cal();
+		});
+
+	
+});
+
+	function clear_field(){
+		$("#shop_order_no").val("");
+		$("#Quantity").val(0);
+		$("#h_price").val(0);
+		$("#h_apex_sales_part").val("");
+		$("#h_last").val("");
+		$("#h_cust_item_no").val("");
+		$("#h_cust_po_date").val("");
+		$("#price").html("");
+		$("#apex_sales_part").html("");
+		$("#last").html("");
+		$("#cust_item_no").html("");
+		$("#cust_po_date").html("");	
+		$("#ex_factory_date").val("");
+		$("#discount").val(0);
+		$("#discount_val").val(0);
+		$("#orderqty").html("");
+		$("#h_orderqty").val(0);
+		$("#h_defect_qty").val(0);
+		$("#qc_ref_no").html("");
+		$("#unit_cost").val(0);
+	}
+	
+
+	function total_cal(){
+		var total_amount=0;
+
+		$(".dynamic_row_amount").each(function(){
+			 total_amount +=  parseFloat($(this).val());
+		});
+		total_amount=roundToTwo(total_amount);
+		
+		var miscellaneous= parseFloat($("#miscellaneous").val());
+		var freight_cost=  parseFloat($("#freight_cost").val());
+
+		total_amount+=miscellaneous+freight_cost;
+
+		$("#total_dis_amount").html(total_amount);
+		$("#h_total_dis_amount").val(total_amount);
+		
+
+	}
+	
+	function roundToTwo(num) {    
+		return +(Math.round(num + "e+2")  + "e-2");
+	}
+	
+		function isNumberKey(evt)
+       {
+          var charCode = (evt.which) ? evt.which : event.keyCode;
+          if (charCode != 46 && charCode > 31 
+        &&(charCode < 48 || charCode > 57))
+             return false;
+			else
+          return true;
+       }
+	   
+	   function scrollToBottom(id){
+		  div_height = $("#"+id).height();
+		  div_offset = $("#"+id).offset().top;
+		  window_height = $(window).height();
+		  $('html,body').animate({
+			scrollTop: div_offset-window_height+div_height
+		  },'slow');
+		}
+
+
+	</script>
+
+<?php
+}
+
+/* Cn Credit Note Update Form End */
+function cn_qc_discount_update_form_submit() {
+	//mojjammal
+	$user_id = $_SESSION ['SESS_MEMBER_ID'];
+	
+	require ('../admin/connection.php');
+	
+	$user_id = $_SESSION ['SESS_MEMBER_ID'];
+	
+	if ($_SESSION ['prevFormID'] == $_POST ['user_from_id']) :
+		$msg = "Form Already Submitted ";
+		message ( $msg );
+		return false;
+		endif;
+	
+	$_SESSION ['prevFormID'] = $_POST ['user_from_id'];
+	
+	$Return = odbc_autocommit ( $conn_db, FALSE );
+	
+	if ($_POST ["Save"] == "Update") {
+		
+		$season = $_POST ["season"];
+		$cust_code = $_POST ["cust_code"];
+		$payment = '';
+		$ncd = 0;
+		$Commission1 = 0;
+		$Commission2 = 0;
+		$h_total_dis_amount = $_POST ["h_total_dis_amount"];
+		$miscellaneous = $_POST ["miscellaneous"];
+		$freight_cost = $_POST ["freight_cost"];
+		$remarks = $_POST ['remarks'];
+		
+		$entry_date = date ( "Y-m-d" );
+		
+		$dn_ref_no = $_POST ['dn_ref_no'];
+		$dn_date = $_POST ['dn_date'];
+		$reason = $_POST ['reason_code'];
+		$conv_factor = $_POST ['conv_factor'];
+		if ($conv_factor == '') {
+			$conv_factor = 0;
+		}
+		if ($h_total_dis_amount == '') {
+			$h_total_dis_amount = 0;
+		}
+		
+		if ($miscellaneous == '') {
+			$miscellaneous = 0;
+		}
+		if ($freight_cost == '') {
+			$freight_cost = 0;
+		}
+		
+		$cn_no = $_POST ["cn_no"];
+		
+		/* Master Table Update */
+		
+		/* INSET INTO MASTER HISTORY */
+		
+		$Query = "INSERT INTO tbl_cn_credit_note_master_h SELECT * FROM tbl_cn_credit_note_master WHERE cn_no=$cn_no ";
+		odbc_exec ( $conn_db, $Query );
+		
+		
+		/* $dn_attachment = "";
+		$dn_attachment_path = ""; */
+		if (!empty($_FILES["dn_attachment"]["tmp_name"])) {
+			$newName = "";
+			$pathAndName = "";
+			if ($_FILES["dn_attachment"]["error"] > 0) {
+				echo "Error: " . $_FILES["dn_attachment"]["error"];
+			} else {
+				$file_name = $_FILES["dn_attachment"]["name"];
+				$extension = pathinfo($file_name, PATHINFO_EXTENSION);
+				$newName =  'negChirge_'.uniqid($user_id). '.' .$extension;
+				$pathAndName = "upload_files/" . $newName;
+				move_uploaded_file($_FILES["dn_attachment"]["tmp_name"],"upload_files/" . $newName);
+			}
+			$dn_attachment = $newName;
+			$dn_attachment_path = $pathAndName;
+			
+			odbc_exec ( $conn_db, "UPDATE tbl_cn_credit_note_master SET dn_attachment='$dn_attachment', dn_attachment_path='$dn_attachment_path' WHERE cn_no=$cn_no " );
+		}
+		
+		
+		$Query = "UPDATE tbl_cn_credit_note_master 
+			SET total_discount=$h_total_dis_amount
+			, freight_cost=$freight_cost
+			, miscellaneous=$miscellaneous
+			, remarks='$remarks'
+			, dn_ref_no='$dn_ref_no'
+			, dn_date='$dn_date'
+			, reason='$reason'
+			, conv_factor=$conv_factor
+			 WHERE cn_no=$cn_no ";
+		
+		odbc_exec ( $conn_db, $Query );
+		
+		/* Array Value */
+		$shop_order_no = $_POST ["shop_order_no"];
+		
+		$sql_h = "INSERT INTO [tbl_cn_credit_note_details_h]
+				([sl],[cn_no],[shop_order_no],[cust_item_no],[apex_sales_part],[last]
+			      ,[cust_po_date],[ex_factory_date],[qc_req_code],[price],[quantity],[amount],[c_discount]
+			      ,[discount_p],[unit_cost],[discount_val],[user_id],[entry_date],[delay_day])
+				SELECT [sl],[cn_no],[shop_order_no],[cust_item_no],[apex_sales_part],[last]
+			      ,[cust_po_date],[ex_factory_date],[qc_req_code],[price],[quantity],[amount],[c_discount]
+			      ,[discount_p],[unit_cost],[discount_val],[user_id],[entry_date],[delay_day]
+			    FROM tbl_cn_credit_note_details WHERE cn_no=$cn_no";
+		
+		odbc_exec ( $conn_db, $sql_h ); // Insert Into history
+		
+		odbc_exec ( $conn_db, "DELETE FROM tbl_cn_credit_note_details WHERE cn_no=$cn_no" );
+		
+		$val = ''; /* Details Data will be added into this variable for Insert Query */
+		
+		foreach ( $shop_order_no as $key => $value ) {
+			
+			$cust_item_no = $_POST ["cust_item_no"] [$key];
+			$apex_sales_part = $_POST ["apex_sales_part"] [$key];
+			$last = $_POST ["last"] [$key];
+			$cust_po_date = DATE ( "Y-m-d", strtotime ( $_POST ["cust_po_date"] [$key] ) );
+			
+			$qc_req_code = $_POST ["qc_req_code"] [$key];
+			$price = $_POST ["price"] [$key];
+			$quantity = $_POST ["quantity"] [$key];
+			$c_discount = 0;
+			$discount_p = 0;
+			$amount = 0;
+			$unit_cost = $_POST ["unit_cost"] [$key];
+			$discount_val = $_POST ["discount_val"] [$key];
+			//$delay_day = $_POST ["delay_day"] [$key];
+			
+			$val .= "($cn_no,'$value', '$cust_item_no', '$apex_sales_part', '$last', '$cust_po_date' ,'$qc_req_code', $price, $quantity, $amount, $c_discount, $discount_p, $unit_cost, $discount_val, '$user_id', '$entry_date') ,";
+		}
+		
+		$val = rtrim ( $val, " ," );
+		
+		$SQL = "INSERT INTO tbl_cn_credit_note_details
+				([cn_no]
+		           ,[shop_order_no]
+		           ,[cust_item_no]
+		           ,[apex_sales_part]
+		           ,[last]
+		           ,[cust_po_date]
+		           ,[qc_req_code]
+		           ,[price]
+		           ,[quantity]
+		           ,[amount]
+		           ,[c_discount]
+		           ,[discount_p]
+		           ,[unit_cost]
+		           ,[discount_val]
+		           ,[user_id]
+		           ,[entry_date])
+			 VALUES $val ";
+		
+		odbc_exec ( $conn_db, $SQL ); // Insert Into history
+		
+		if (! odbc_error ()) {
+			odbc_commit ( $conn_db );
+			echo '<script language="javascript">	alert("Credit Note ' . $cn_no . ' Update Successfully");	</script>';
+		} else {
+			odbc_rollback ( $conn_db );
+		}
+		odbc_close ( $conn_db );
+	}
+}
+
+?>
+
+
+
+<style>
+.search_data_table table {
+	border: 1px solid #ccc;
+}
+
+.can_be_selected {
+	border: 1px solid #696;
+}
+
+.background_color_grey {
+	background: #ccc;
+}
+</style>
+
+<style>
+.badge-red {
+	background: red;
+}
+
+.my-box {
+	max-height: 200px;
+	/*overflow:hidden;*/
+	overflow: auto;
+	text-align: left;
+}
+
+.input-boro {
+	width: 300px;
+}
+
+.input-moddom {
+	width: 100px;
+}
+
+.input-choto {
+	width: 50px;
+}
+
+.input-baccha {
+	width: 30px;
+}
+
+.search-result-box {
+	max-height: 500px;
+	overflow: hidden;
+	overflow-y: auto;
+	text-align: left;
+}
+
+/* Preloader */
+#preloader {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: #fff;
+	/* change if the mask should have another color then white */
+	z-index: 99; /* makes sure it stays on top */
+}
+
+#status {
+	width: 200px;
+	height: 200px;
+	position: absolute;
+	left: 50%;
+	/* centers the loading animation horizontally one the screen */
+	top: 50%; /* centers the loading animation vertically one the screen */
+	background-image: url(img/preloader.gif);
+	/* path to your loading animation */
+	background-repeat: no-repeat;
+	background-position: center;
+	margin: -100px 0 0 -100px; /* is width and height divided by two */
+}
+
+/*
+.table-fixed thead {
+  width: 97%;
+}
+.table-fixed tbody {
+  height: 230px;
+  overflow-y: auto;
+  width: 100%;
+}
+.table-fixed thead, .table-fixed tbody, .table-fixed tr, .table-fixed td, .table-fixed th {
+  display: block;
+}
+.table-fixed tbody td, .table-fixed thead > tr> th {
+  float: left;
+  border-bottom-width: 0;
+}
+	*/
+</style>

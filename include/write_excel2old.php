@@ -1,0 +1,169 @@
+<?php  
+require_once('../admin/auth.php');
+	require_once '../admin/connection.php';
+        $cd_date_from =$_REQUEST["cd_date_from"];
+		$cd_date_to =$_REQUEST["cd_date_to"];
+		$pd_date_from =$_REQUEST["pd_date_from"]; 
+		$pd_date_to =$_REQUEST["pd_date_to"];
+        $ord_season = $_REQUEST['ord_season'];
+        $ord_season_year = $_REQUEST['ord_season_year'];
+		
+	
+		$output_file_name="Download_Master_Excel_Report";
+		$sql="SELECT  [order_id]
+      ,[shop_order_no]
+      ,[Priority]
+      ,[MDL_PO]
+      ,[cust_name]
+      ,[apex_code]
+      ,[cust_code]
+      ,[cust_po_no]
+      ,[cust_item_no]
+      ,[Order_Released_Date]
+      ,CONVERT(VARCHAR(20), cast(cd_date as Date ),6) as 'cd_date'
+      ,[cd_month]
+      ,CONVERT(VARCHAR(20), cast(pd_date as Date ),6) as 'pd_date'
+      ,[pd_month]
+      ,[rd_date]
+      ,[rda_date]
+      ,[last]
+      ,[apex_sales_part]
+      ,[group_no]
+      ,[Leather 1]
+      ,[Leather 2]
+      ,[Leather 3]
+      ,[Leather 4]
+      ,[Leather 5]
+      ,[lining]
+      ,[outsole_article]
+      ,[Import_sole]
+      ,[totalqty]
+      ,[Size_Range]
+      ,[size_region]
+      ,[5/29/21]
+      ,[5.5/30/21.5]
+      ,[6/31/22]
+      ,[6.5/32/22.5]
+      ,[7/33/23]
+      ,[7.5/34/23.5]
+      ,[8/35/24]
+      ,[8.5/36/24.5]
+      ,[9/37/25]
+      ,[9.5/38/25.5]
+      ,[10/39/26]
+      ,[10.5/40/26.5]
+      ,[11/41/27]
+      ,[11.5/42/27.5]
+      ,[12/43/28]
+      ,[13/44/28.5]
+      ,[14/45]
+      ,[15/46]
+      ,[16/47]
+      ,[17/48]
+      ,[currency]
+      ,[price]
+      ,[IB_Member]
+	  , case when [Qc code] like '%E%' then ''''+[Qc code] else [Qc code] end [Qc code]
+      
+      ,[stampa_upper1]
+      ,[stampa_upper2]
+      ,[stampa_upper3]
+      ,[stampa_upper4]
+      ,[stampa_upper5]
+      ,[Shoe category]
+      ,[Construction_category]
+      ,[Shipment_quantity]
+      ,[Shipment_date]
+      ,[ord_season]
+      ,[ord_season_year]
+  FROM [AFLDB].[dbo].[view_im_order_with_sample_excel]
+  where (cd_date between '$cd_date_from' and '$cd_date_to') OR (pd_date between '$pd_date_from' and '$pd_date_to') OR (ord_season='$ord_season' and ord_season_year='$ord_season_year') Order By order_id asc";
+
+		
+
+		$rs=odbc_exec($conn_db,$sql);
+
+		export_to_xls($output_file_name,$rs);
+	return $sql;
+
+function export_to_xls($file_name,$rs)
+{
+ //require_once dirname(__FILE__) . '/Classes/PHPExcel.php';
+require_once '../Classes/PHPExcel.php';
+
+	/** Error reporting */
+	error_reporting(E_ALL);
+	ini_set('display_errors', TRUE);
+	ini_set('display_startup_errors', TRUE);
+	date_default_timezone_set('Europe/London');
+
+	if (PHP_SAPI == 'cli')
+		die('This example should only be run from a Web Browser');
+
+	/** Include PHPExcel 
+	
+	require_once dirname(__FILE__) . 'Classes/PHPExcel.php';
+	*/
+	//require_once 'Classes/PHPExcel.php';
+
+
+	// Create new PHPExcel object
+	$objPHPExcel = new PHPExcel();
+
+	// Set document properties
+	$objPHPExcel->getProperties()->setCreator("Abid")
+								 ->setLastModifiedBy("abid")
+								 ->setTitle("Office 2007 XLSX")
+								 ->setSubject("Office 2007 XLSX");
+
+
+$objPHPExcel->setActiveSheetIndex(0);
+$rowCount = 1;
+
+$x="A";
+
+$cFields = odbc_num_fields($rs);
+	
+for ($n=1; $n<=$cFields; $n++)
+			   {
+			   
+			    $objPHPExcel->getActiveSheet()->SetCellValue($x."1",str_replace("_", " ", odbc_field_name($rs, $n)));
+				$x++;
+			   }
+			   
+			$cell_no=2;
+			   while(odbc_fetch_row($rs))
+			   {
+				
+				$x="A";
+			      for ($n=1; $n<=$cFields; $n++)
+					     {
+						 $cell = odbc_result($rs, $n);
+						 if(is_numeric($cell)){
+						 	$cell=round($cell,4);
+						 }
+						
+			            $objPHPExcel->getActiveSheet()->SetCellValue($x.$cell_no, $cell);
+			     $x++;					
+					}
+				
+				 $cell_no++;
+				 }
+
+	// Redirect output to a client’s web browser (Excel2007)
+	header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+	header('Content-Disposition: attachment;filename="'.$file_name.'.xlsx"');
+	header('Cache-Control: max-age=0');
+	// If you're serving to IE 9, then the following may be needed
+	header('Cache-Control: max-age=1');
+
+	// If you're serving to IE over SSL, then the following may be needed
+	header ('Expires: Mon, 26 Jul 1997 05:00:00 GMT'); // Date in the past
+	header ('Last-Modified: '.gmdate('D, d M Y H:i:s').' GMT'); // always modified
+	header ('Cache-Control: cache, must-revalidate'); // HTTP/1.1
+	header ('Pragma: public'); // HTTP/1.0
+
+	$objWriter = PHPExcel_IOFactory::createWriter($objPHPExcel, 'Excel2007');
+	$objWriter->save('php://output');
+
+}

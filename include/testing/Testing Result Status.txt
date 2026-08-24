@@ -1,0 +1,7 @@
+tbl_test_result_status.payment_approval_status
+Status Details
+1	Testing Department Send for Approval by Admin
+2	Test Stauts No
+3	Admin approved for Payment
+4	Not approved by Admin
+5	Payment complete by Finance

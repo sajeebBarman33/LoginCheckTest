@@ -1,0 +1,1059 @@
+<style>
+/* 	.table-responsive
+{
+    overflow-x: auto;
+    overflow-y: auto;
+} */
+</style>
+<?php
+/* Function for GET Invoice Information form IFS */
+
+
+function search_inv_wise_order(){
+
+	include('admin/connection.php');
+	$user_id= $_SESSION['SESS_MEMBER_ID'];
+
+?>
+		<form method="POST" action="home.php" name="search_inv_wise_order">
+		<input type="hidden" name="sql" value="sql_search_inv_wise_order">
+		
+		<div class="sidebar">
+
+			<ul>
+				
+				<li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>
+				<li>
+				<div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+				</li>
+
+			</ul>
+
+		</div>
+<div class="main-area">
+	<div class="table-content">
+
+<div class="headerbar">
+		<div style="padding:1px;" class="navbar">
+			<h4> Customer Order with Invoice </h4>
+		</div>
+	</div>
+		<div class="container-fluid">
+			<div class="row-fluid">
+				
+				<div class="span12">
+					<div class="widget">
+						<div class="widget-title">
+						<h4>Customer Date wise Delivery Status</h4>
+						
+						</div>
+						
+						<div class="padded">
+						
+							<button type="submit"> Submit </button>
+	
+						<table class="report">
+							<tr>
+								<td>
+								Based On : 
+								</td>
+								<td>
+								<select name="based_on" required="required">
+									<option value="cd_date" selected>CD Date</option>
+									<option value="pd_date">PD Date</option>
+									<option value="cust_po_date">PO Date</option>
+								</select>
+								</td>
+								
+								<td> Agent</td><td>
+								 <SELECT class="input-big" required="required" id="agent_list" name="agent_responsible" >
+								<option value="All">All</option> 
+								<?php
+									
+									
+									$sql="SELECT agent_responsible FROM tbl_order
+										group by agent_responsible
+									order by agent_responsible";
+									
+									
+									
+									
+									$rs=odbc_exec($conn_db,$sql);
+									if(!$rs)
+										{exit("Error in SQL".$rs);}
+										
+											while (odbc_fetch_row($rs))
+											{
+												$agent_responsible=odbc_result($rs,"agent_responsible");
+												
+												echo '<option value="'.$agent_responsible.'">'.$agent_responsible.'</option>';			
+											}
+											
+								?>
+								
+								</select></td>
+
+							</tr>
+							
+							<tr>
+								<td>
+								Date From : 
+								</td>
+								<td>
+								<input type="text" name="date_from" class="datepicker" id="date_from" placeholder="yyyy-mm-dd" required="required"/>
+								</td>
+								
+								<td> CUSTOMER</td><td>
+								 <SELECT class="input-big" required="required" id="cust_list" name="cust_code" >
+									<option value="All">All</option> 
+								</SELECT>
+								</td>
+
+							</tr>
+								
+							<tr>
+								<td>
+								Date To :
+								</td>
+								<td>
+								<input type="text" name="date_to"  class="datepicker"	id="date_to" placeholder="yyyy-mm-dd"  required="required"/>
+								</td>
+								
+							<td align="right" >Shop Order No</td>
+									<?php
+/* 										
+										$sql="SELECT shop_order_no FROM tbl_order where order_status=1";	
+										$rs=odbc_exec($conn_db,$sql);
+										if(!$rs)
+											{exit("Error in SQL".$rs);}
+											 $type_ahead_data='';
+												while (odbc_fetch_row($rs))
+												{
+													$srf_no=odbc_result($rs,"shop_order_no");					
+													$type_ahead_data.="&quot;".$srf_no."&quot;,";
+												}
+											 $type_ahead_data=rtrim($type_ahead_data,",");	 */
+									?>
+								<td>
+								
+								<input class="typeahead" id="shop_order_no" name="shop_order_no" type="text" data-provide="typeahead" autocomplete="off">
+								<!--
+								<input class="" id="shop" data-items="20" data-provide="typeahead" autocomplete="off" name="shop_order_no" placeholder="" data-source="[<?php echo $type_ahead_data;?>]" type="text">
+								-->
+								</td>
+								
+							</tr>
+								
+							</table>
+						</div>
+					</div>
+				</div>
+				
+			</div>
+		
+		</form>
+		<?php
+}
+
+
+function sql_search_inv_wise_order_OLD(){
+
+
+	require("admin/connection.php");
+	
+	$user_id			=$_SESSION["SESS_MEMBER_ID"];
+	$based_on			=$_POST["based_on"];
+	$from				=$_POST["date_from"];
+	$to					=$_POST["date_to"];
+	$cust_code			=$_POST["cust_code"];
+	$shop_order_no		=$_POST["shop_order_no"];
+	$agent_responsible	=$_POST["agent_responsible"];
+	
+	$condition='';
+	if($cust_code<>'All'){
+		$condition.=" AND cust_code ='$cust_code'";
+	}
+	
+	if($shop_order_no<>'All'){
+		$condition.=" AND shop_order_no = '$shop_order_no'";
+	}
+	
+	if($agent_responsible<>'All'){
+		$condition.=" AND agent_responsible = '$agent_responsible'";
+	}
+	
+	$SQL="SELECT [sl]
+      ,[order_id]
+      ,[cust_code]
+      ,[cust_name]
+      ,[cust_po_no]
+      ,[po_ref_no]
+      ,[order_receive_date]
+      ,[cd_date]
+      ,[cwd_date]
+      ,[shop_order_no]
+      ,right([shop_order_no],4) as SEASON
+      ,[work_status]
+      ,[confirm_status]
+      ,[order_type]
+      ,[Priority]
+      ,[cust_item_no]
+      ,[apex_sales_part]
+      ,[old_apex_aritcle]
+      ,[last]
+      ,[upper_leather_1]
+      ,[upper_leather_2]
+      ,[upper_leather_3]
+      ,[upper_leather_4]
+      ,[upper_leather_5]
+      ,[socks]
+      ,[lining]
+      ,[lining2]
+      ,[outsole_article]
+      ,[pre_shop_order_ref]
+      ,[apex_code]
+      ,[PI_no]
+      ,[agent_responsible]
+      ,[im_status]
+      ,[order_status]
+      ,[totalqty]
+      ,[price]
+      ,[currency]
+      ,[update_status]
+      ,[remarks]
+      ,[user_id]
+      ,[entry_date]
+      ,[rd_date]
+      ,[rd_sys_update]
+      ,[update_date]
+      ,[pd_date]
+      ,[sample_order_id]
+      ,[sample_order_no]
+	  FROM tbl_order
+			WHERE order_status=1 AND $based_on BETWEEN '$from' AND '$to'
+	";
+	$SQL.=$condition;
+	$SQL.="ORDER BY agent_responsible,cust_code, pd_date";
+echo $SQL;	
+	
+	$rs_oms_2=odbc_exec($conn_db,$SQL);
+	
+	$rs_oms=odbc_exec($conn_db,$SQL);		
+	if($rs_oms){
+		
+	?>
+		
+<div class="sidebar">
+	<ul>
+		<li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>
+		<li>
+		<div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+		</li>
+	</ul>
+
+</div>
+<div class="main-area">
+	<div class="table-content">
+
+	<div class="headerbar">
+		<div style="padding:1px;" class="navbar">
+			<h4>Customer Order With Invoice Information </h4>
+		</div>
+	</div>
+	
+	<div class="container-fluid">
+		<div class="row-fluid">
+				
+		<div class="widget">
+			<div class="widget-title">
+				
+				<h3>DELIVERY STATUS REPORT (<?php echo strtoupper($based_on); ?> WISE)</h3>
+				<h5>Date Between :<?php echo $from. ' AND '. $to; ?></h4>
+				<hr />
+					<a href="#" ><img alt="" src="images/excel.png" title="Export ot Excel" onclick="tableToExcel('order_with_invoice', 'order_with_invoice')"></a>
+			
+			</div>
+						
+		<div class="padded">
+			<div id="progress" style=" height:5px;border:1px solid #ccc;"></div>
+			<div id="information" style=""></div>
+			
+			<div class="table-responsive table-bordered">			
+				<table class="table table-condensed" id="order_with_invoice" width=100%>
+				<tr>
+					<th>Order ID</th>
+					<th>Season</th>
+					<th>Shop Order No</th>
+					<th>Customer</th>
+					<th>Agent</th>
+					<th>Article</th>
+					<th>Last</th>
+					<th>Upper</th>
+					<th>Lining</th>
+					<th>Lining 2</th>
+					<th>Sock</th>
+					<th>Outsole</th>
+					<th>Cust. Item</th>
+					<th>cust. Order</th>
+					<th>Price</th>
+					<th>CD Date</th>
+					<th>PD Date</th>
+					<th>Order Qty</th>
+					<th class="alert-success">Sys. Invoice No</th>
+					<th class="alert-success">Invoice No</th>
+					<th class="alert-success">Ex Factory Date</th>
+					<th class="alert-success">Invoice Qty</th>
+					
+				</tr>
+		<?php
+			
+			 $Invoice_Date='';
+			 $Invoice_No='';
+			 $Invoice_Qty='';
+		
+		$total=odbc_num_rows($rs_oms_2);
+		$i=0;	 
+		
+		while(odbc_fetch_row($rs_oms)){
+			
+			$order_id		= odbc_result($rs_oms,'order_id');
+			$cust_code		= odbc_result($rs_oms,'cust_code');
+			$season			= odbc_result($rs_oms,'season');
+			$cust_name		= odbc_result($rs_oms,'cust_name');
+			$agent_responsible= odbc_result($rs_oms,'agent_responsible');
+			$shop_order_no	= odbc_result($rs_oms,'shop_order_no');
+			$apex_sales_part= odbc_result($rs_oms,'apex_sales_part');
+			$last			= odbc_result($rs_oms,'last');
+			$upper_leather_1= odbc_result($rs_oms,'upper_leather_1');
+			$lining			= odbc_result($rs_oms,'lining');
+			$lining_2		= odbc_result($rs_oms,'lining2');
+			$socks			= odbc_result($rs_oms,'socks');
+			$outsole_article= odbc_result($rs_oms,'outsole_article');
+			$cust_item_no	= odbc_result($rs_oms,'cust_item_no');
+			$cust_po_no		= odbc_result($rs_oms,'cust_po_no');
+			$price			= round(odbc_result($rs_oms,'price'),2);
+			$cd_date		= odbc_result($rs_oms,'cd_date');
+			$pd_date		= odbc_result($rs_oms,'pd_date');
+			$totalqty		= odbc_result($rs_oms,'totalqty');
+			
+	 $Query="
+			SELECT to_char(COH.PRINT_DATE,'dd-Mon-yyyy') Invoice_Date, to_char(SH.Ex_Factory_Date,'dd-Mon-yyyy') Ex_Factory_Date,COH.IDENTITY Customer_ID, COH.NAME Customer_Name, 
+				COU.ORDER_NO Shop_Order, COU.CATALOG_NO Article, COU.DESCRIPTION Article_Desc,COH.SHIPMENT_ID,SH.APEX_INV_NO,COH.INVOICE_NO,
+				sum(COU.INVOICED_QTY) Invoice_Qty
+			FROM 
+				 ifsapp.CUSTOMER_ORDER_INV_HEAD_UIV COH, 
+				 ifsapp.CUSTOMER_ORDER_INV_ITEM_UIV cou, 
+				 ifsapp.SHIPMENT sh
+			WHERE
+				 COH.IDENTITY like 'U1CEX%' AND 
+				 COH.SERIES_ID='CD' AND 
+				 COU.INVOICE_ID=COH.INVOICE_ID AND 
+				 COU.IDENTITY=COH.IDENTITY and cou.SALE_UM !='*'AND
+				 SH.SHIPMENT_ID=COH.SHIPMENT_ID AND
+				 SH.CONTRACT=COU.CONTRACT AND
+				 COH.CONTRACT=COU.CONTRACT AND
+				 COH.CONTRACT='UNIT1' AND
+				 COU.DESCRIPTION='$apex_sales_part' AND
+				 COU.ORDER_NO='$shop_order_no' AND
+				 COH.IDENTITY='$cust_code'
+			GROUP BY
+				COH.PRINT_DATE,SH.Ex_Factory_Date, COH.IDENTITY, COH.NAME, COU.ORDER_NO, COU.CATALOG_NO,COU.DESCRIPTION, COH.SHIPMENT_ID, SH.APEX_INV_NO, COH.INVOICE_NO";
+	
+	
+	
+			$tt=0;
+			$ts=odbc_exec($conn_ifs,$Query);
+			$tt=best_odbc_num_rows($ts);
+			
+			//$trs=odbc_exec($conn_ifs,$Query);
+			 if($tt>0){
+			 $rs=odbc_exec($conn_ifs,$Query);
+					while(odbc_fetch_row($rs)){
+					
+						echo '<tr>
+							<td>'.$order_id.'</td>
+							<td>'.$season.'</td>
+							<td>'.$shop_order_no.'</td>
+							<td>'.$cust_name.'</td>
+							<td>'.$agent_responsible.'</td>
+							<td>'.$apex_sales_part.'</td>
+							<td>'.$last.'</td>
+							<td>'.$upper_leather_1.'</td>
+							<td>'.$lining.'</td>
+							<td>'.$lining_2.'</td>
+							<td>'.$socks.'</td>
+							<td>'.$outsole_article.'</td>
+							<td>'.$cust_item_no.'</td>
+							<td>'.$cust_po_no.'</td>
+							<td>'.$price.'</td>';
+							if(date('d-M-Y',strtotime($cd_date))=='01-Jan-1970'){
+								echo '<td></td>';
+							}else{
+								echo '<td>'.date('d-M-Y',strtotime($cd_date)).'</td>';
+							}
+							if(date('d-M-Y',strtotime($pd_date))=='01-Jan-1970'){
+								echo '<td></td>';
+							}else{
+								echo '<td>'.date('d-M-Y',strtotime($pd_date)).'</td>';
+							}
+							
+					echo '	<td>'.$totalqty.'</td>
+							<td class="alert-success">'.odbc_result($rs,'INVOICE_NO').'</td>
+							<td class="alert-success">'.odbc_result($rs,'APEX_INV_NO').'</td>
+							
+							<td class="alert-success">'.date('d-M-Y',strtotime(odbc_result($rs,'Ex_Factory_Date'))).'</td>
+							<td class="alert-success">'.odbc_result($rs,'Invoice_Qty').'</td>
+							
+						  </tr>';
+							/* 
+							<td class="alert-success">'.odbc_result($rs,'Upper_cutting').'</td>
+							<td class="alert-success">'.odbc_result($rs,'Upper_Sewing').'</td>
+							<td class="alert-success">'.odbc_result($rs,'Lasting').'</td>
+							<td class="alert-success">'.odbc_result($rs,'Socks_Sewing').'</td>
+							<td class="alert-success">'.odbc_result($rs,'MOCCASIN_FORMING').'</td>
+						 */
+					$totalqty=0;
+					}
+				}else{
+				
+						echo '<tr>
+							<td>'.$order_id.'</td>
+							<td>'.$season.'</td>
+							<td>'.$shop_order_no.'</td>
+							<td>'.$cust_name.'</td>
+							<td>'.$agent_responsible.'</td>
+							<td>'.$apex_sales_part.'</td>
+							<td>'.$last.'</td>
+							<td>'.$upper_leather_1.'</td>
+							<td>'.$lining.'</td>
+							<td>'.$lining_2.'</td>
+							<td>'.$socks.'</td>
+							<td>'.$outsole_article.'</td>
+							<td>'.$cust_item_no.'</td>
+							<td>'.$cust_po_no.'</td>
+							<td>'.$price.'</td>';
+							
+							if(date('d-M-Y',strtotime($cd_date))=='01-Jan-1970'){
+								echo '<td></td>';
+							}else{
+								echo '<td>'.date('d-M-Y',strtotime($cd_date)).'</td>';
+							}
+							if(date('d-M-Y',strtotime($pd_date))=='01-Jan-1970'){
+								echo '<td></td>';
+							}else{
+								echo '<td>'.date('d-M-Y',strtotime($pd_date)).'</td>';
+							}
+							
+					echo '	<td>'.$totalqty.'</td>
+							<td class="alert-primary"></td>
+							<td class="alert-primary"></td>
+							<td class="alert-primary"></td>
+						  </tr>';
+					
+				}
+			
+				$i++;
+					$percent = intval(($i*100)/$total)."%";
+					// Javascript for updating the progress bar and information
+					echo '<script language="javascript">
+						console.log("'.$percent.'");
+						document.getElementById("progress").innerHTML="<div style=\"width:'.$percent.';height:5px;background-color:green;\">&nbsp;</div>";';
+					if ($i!=$total)
+					echo 'document.getElementById("information").innerHTML="'.$i.' row(s) processed on '.$total.'. Process '.$percent.' completed";</script>';
+					else
+					echo 'document.getElementById("information").innerHTML=" Process '.$percent.' Completed .";	</script>';
+					// document.getElementById("progress").innerHTML="<div style=\"width:0%;height:5px;background-color:green;\">&nbsp;</div>";
+			}	
+		echo '</table>';
+	}
+	
+	
+	?>
+		</div>
+	</div>
+	</div>
+	
+	<?php
+}
+
+
+
+
+
+function sql_search_inv_wise_order(){
+
+
+	require("admin/connection.php");
+	$user_id			=$_SESSION["SESS_MEMBER_ID"];
+	$based_on			=$_POST["based_on"];
+	$from				=$_POST["date_from"];
+	$to					=$_POST["date_to"];
+	$cust_code			=$_POST["cust_code"];
+	$shop_order_no		=$_POST["shop_order_no"];
+	$agent_responsible	=$_POST["agent_responsible"];
+	
+	$condition='';
+		
+	
+	$title='';
+	
+	$title.=' <span class="label">AGENT :</span>'.$agent_responsible;
+	
+	if($agent_responsible<>'All'){
+		$condition.=" AND agent_responsible = '$agent_responsible'";	
+	}
+	
+	$title.=' <span class="label"> Customer :</span>'.$cust_code;
+	if($cust_code<>'All'){
+		$condition.=" AND cust_code ='$cust_code'";
+	}
+	
+	
+	if($shop_order_no<>''){
+		$condition.=" AND shop_order_no = '$shop_order_no'";
+		$title.=' <span class="label"> Shop Order :</span>'.$shop_order_no;
+	}else{
+	
+		$title.=' <span class="label"> Shop Order :</span> All';
+	}
+	
+	$SQL="SELECT [sl]
+      ,[order_id]
+      ,[cust_code]
+      ,[cust_name]
+      ,[cust_po_no]
+      ,[po_ref_no]
+      ,[order_receive_date]
+      ,[cd_date]
+      ,[cwd_date]
+      ,[SHOP_ORDER_NO]
+      ,right([shop_order_no],4) as SEASON
+      ,[work_status]
+      ,[confirm_status]
+      ,[order_type]
+      ,[Priority]
+      ,[cust_item_no]
+      ,[apex_sales_part]
+      ,[old_apex_aritcle]
+      ,[last]
+      ,[upper_leather_1]
+      ,[upper_leather_2]
+      ,[upper_leather_3]
+      ,[upper_leather_4]
+      ,[upper_leather_5]
+      ,[socks]
+      ,[lining]
+      ,[lining2]
+      ,[outsole_article]
+      ,[pre_shop_order_ref]
+      ,[apex_code]
+      ,[PI_no]
+      ,[agent_responsible]
+      ,[im_status]
+      ,[order_status]
+      ,[totalqty]
+      ,[price]
+      ,[currency]
+      ,[update_status]
+      ,[remarks]
+      ,[user_id]
+      ,[entry_date]
+      ,[rd_date]
+      ,[rd_sys_update]
+      ,[update_date]
+      ,[pd_date]
+      ,[cust_po_date]
+       ,[sample_order_no]
+	  FROM tbl_order
+			WHERE order_status=1 AND $based_on BETWEEN '$from' AND '$to'
+	";
+	$SQL.=$condition;
+ 	$SQL.="ORDER BY agent_responsible,cust_code, pd_date";
+	
+	
+	$rs2=odbc_exec($conn_db,$SQL);
+	
+	$rs_oms=odbc_exec($conn_db,$SQL);		
+	if($rs_oms){
+		
+	?>
+		
+<div class="sidebar">
+	<ul>
+		<li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>
+		<li>
+		<div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+		</li>
+	</ul>
+
+</div>
+<div class="main-area">
+	<div class="table-content">
+		<div class="container-fluid">
+			<div class="row-fluid">
+					
+			<div class="widget">
+				<div class="widget-title">
+					<div class="row">
+						<div class="col-sm-8">
+							<h3>DELIVERY STATUS REPORT (<?php echo strtoupper($based_on); ?> WISE)</h3>
+								<h4><?php echo $title; ?></h4>
+								<h5>Date Between :<?php echo $from. ' AND '. $to; ?></h4>							
+						</div>
+						<div class="col-sm-4">
+							<div class="pull-right">
+							<span class="label label-primary">Export : </span>
+							<a href="#" class="btn btn-primary " ><i onclick="tableToExcel('order_with_invoice_info', 'order_with_invoice_info')" class="fa fa-file-excel-o fa-2x"></i></a>
+							&nbsp;&nbsp;&nbsp;
+							<a href="#" class='export_txt btn btn-primary' ><i class="fa fa-file-text fa-2x " title="Export to text"></i></a>
+					
+							</div>	
+						</div>
+					</div>
+					
+				</div>
+							
+				<div class="padded table-responsive">
+									
+							<table class="table table-bordered	 table-condensed" id="order_with_invoice_info" >
+							<thead >
+							<?php
+							
+							$rs=odbc_exec($conn_db, $SQL);
+					
+							$i=0;
+							$j=0;
+							
+							$shop_order_no0='';
+							
+							while(odbc_fetch_row($rs)){
+							$s_o_n=odbc_result($rs,'SHOP_ORDER_NO');
+								if(!empty($s_o_n))
+								${'shop_order_no'.$j}.="','".$s_o_n;
+								
+								if(($i%999)==0){
+									$j++;
+									${'shop_order_no'.$j}='';
+								}
+								$i++;
+								
+							}
+							
+					$k=0;
+					$ifs_array=array();
+					
+					while($k<=$j){
+					
+					$shop_order_no=	substr(${'shop_order_no'.$k},3);
+					
+					 $Query="
+								SELECT to_char(COH.PRINT_DATE,'dd-Mon-yyyy') INVOICE_DATE, to_char(sh.Ex_Factory_Date ,'dd-Mon-yyyy') EX_FACTORY_DATE ,COH.IDENTITY Customer_ID, COH.NAME Customer_Name, 
+									COU.ORDER_NO SHOP_ORDER_NO, COU.CATALOG_NO Article, COU.DESCRIPTION Article_Desc,COH.SHIPMENT_ID,SH.APEX_INV_NO,COH.INVOICE_NO,
+									sum(COU.INVOICED_QTY) INVOICED_QTY
+								FROM 
+									 ifsapp.CUSTOMER_ORDER_INV_HEAD_UIV COH, 
+									 ifsapp.CUSTOMER_ORDER_INV_ITEM_UIV cou, 
+									 ifsapp.SHIPMENT sh
+								WHERE
+									 COH.IDENTITY like 'U1CEX%' AND 
+									 COH.SERIES_ID='CD' AND 
+									 COU.INVOICE_ID=COH.INVOICE_ID AND 
+									 COU.IDENTITY=COH.IDENTITY and cou.SALE_UM !='*'AND
+										SH.SHIPMENT_ID=COH.SHIPMENT_ID AND
+									 SH.CONTRACT=COU.CONTRACT AND
+									 COH.CONTRACT=COU.CONTRACT AND
+									 COH.CONTRACT='UNIT1' AND
+									 COU.ORDER_NO in('$shop_order_no')
+								GROUP BY
+									COH.PRINT_DATE, sh.Ex_Factory_Date, COH.IDENTITY, COH.NAME, COU.ORDER_NO, COU.CATALOG_NO,COU.DESCRIPTION, COH.SHIPMENT_ID, SH.APEX_INV_NO, COH.INVOICE_NO";
+
+							$ts=odbc_exec($conn_ifs,$Query);
+							
+						$k++;
+							
+							${'ifs_array'.$k}=array();
+							${'ifs_array'.$k}=fetch2DArray($ts);
+							
+							if(!empty(${'ifs_array'.$k})){
+							$ifs_array=array_merge($ifs_array, ${'ifs_array'.$k});
+							}
+
+						
+						}
+						
+						$array2=$ifs_array;
+						
+						
+						$rs2=odbc_exec($conn_db, $SQL);
+						$array1=fetch2DArray($rs2);
+						
+						/* 
+						echo '<pre>';
+						
+						print_r($array2);
+					 */
+						$shop='';
+						echo '
+								<tr>
+									<th>Order ID</th>
+									<th>Season</th>
+									<th>Shop Order No</th>
+									<th>Customer</th>
+									<th>Agent</th>
+									<th>Article</th>
+									<th>Last</th>
+									<th>Upper</th>
+									<th>Lining</th>
+									<th>Lining 2</th>
+									<th>Sock</th>
+									<th>Outsole</th>
+									<th>Cust. Item</th>
+									<th>cust. Order</th>
+									<th>Price</th>
+									<th>PO Date</th>
+									<th>CD Date</th>
+									<th>PD Date</th>
+									<th class="alert-warning">Order Qty</th>
+									<th class="alert-success">Invoice No</th>
+									
+									<th class="alert-success">Ex Factory Date</th>
+									<th class="alert-success">Invoice Qty</th>
+									
+								</tr>
+							</thead>
+							<tbody>';
+						$i=0;
+					if(!empty($array1)){	
+						foreach($array1 as $key => $value){
+
+							$shop=$value['SHOP_ORDER_NO'];
+							  $i++;
+							  $nResults = filter_by_value($array2, 'SHOP_ORDER_NO', $shop); 
+								
+									$vorder_id=$value["order_id"];
+									$vSEASON=$value["SEASON"];
+									$vcust_name=$value["cust_name"];
+									$vagent_responsible=$value["agent_responsible"];
+									$vapex_sales_part=$value["apex_sales_part"];
+									$vcust_item_no=$value["cust_item_no"];
+									$vcust_po_no=$value["cust_po_no"];
+									$vlast=$value["last"];
+									$vupper_leather_1=$value["upper_leather_1"];
+									$vlining=$value["lining"];
+									$vlining2=$value["lining2"];
+									$vsocks=$value["socks"];
+									$voutsole_article=$value["outsole_article"];
+									$vprice=$value["price"];
+								
+									$po_date=$value["cust_po_date"];
+									$cd_date=$value["cd_date"];
+									$pd_date=$value["pd_date"];
+									if(date('d-M-Y',strtotime($po_date))=='01-Jan-1970'){
+										$vpo_date='';
+									}else{
+										$vpo_date=date('d-M-Y',strtotime($po_date));
+									}
+									if(date('d-M-Y',strtotime($cd_date))=='01-Jan-1970'){
+										$vcd_date='';
+									}else{
+										$vcd_date=date('d-M-Y',strtotime($cd_date));
+									}
+									if(date('d-M-Y',strtotime($pd_date))=='01-Jan-1970'){
+										$vpd_date='';
+									}else{
+										$vpd_date=date('d-M-Y',strtotime($pd_date));
+									}
+									
+									$vtotalqty=$value["totalqty"];
+								
+									if(!empty($nResults)){
+									
+										foreach($nResults as $k=>$v){
+										echo '<tr>		
+										<td>'.$vorder_id.'</td>
+										<td>'.$vSEASON.'</td>
+										<td>'.$shop.'</td>
+										<td>'.$vcust_name.'</td>
+										<td>'.$vagent_responsible.'</td>
+										<td>'.$vapex_sales_part.'</td>
+										<td>'.$vlast.'</td>
+										<td>'.$vupper_leather_1.'</td>
+										<td>'.$vlining.'</td>
+										<td>'.$vlining2.'</td>
+										<td>'.$vsocks.'</td>
+										<td>'.$voutsole_article.'</td>
+										<td>'.$vcust_item_no.'</td>
+										<td>'.$vcust_po_no.'</td>
+										<td>'.$vprice.'</td>
+										<td>'.$vpo_date.'</td>
+										<td>'.$vcd_date.'</td>
+										<td>'.$vpd_date.'</td>
+										<td class="alert-warning">'.$vtotalqty.'</td>';
+									
+										$vtotalqty=0;
+									
+										echo '
+											<td class="alert-success">'.$v["APEX_INV_NO"].'</td>
+											
+											<td class="alert-success">'.$v["EX_FACTORY_DATE"].'</td>
+											<td class="alert-success">'.$v["INVOICED_QTY"].'</td>';
+										
+										echo '</tr>';
+											
+										}
+										
+									}else{
+										echo '<tr>		
+										<td>'.$vorder_id.'</td>
+										<td>'.$vSEASON.'</td>
+										<td>'.$shop.'</td>
+										<td>'.$vcust_name.'</td>
+										<td>'.$vagent_responsible.'</td>
+										<td>'.$vapex_sales_part.'</td>
+										<td>'.$vlast.'</td>
+										<td>'.$vupper_leather_1.'</td>
+										<td>'.$vlining.'</td>
+										<td>'.$vlining2.'</td>
+										<td>'.$vsocks.'</td>
+										<td>'.$voutsole_article.'</td>
+										<td>'.$vcust_item_no.'</td>
+										<td>'.$vcust_po_no.'</td>
+										<td>'.$vprice.'</td>
+										<td>'.$vpo_date.'</td>
+										<td>'.$vcd_date.'</td>
+										<td>'.$vpd_date.'</td>
+										<td class="alert-warning">'.$vtotalqty.'</td>';
+									
+										echo '
+											<td class="alert-danger"></td>
+											<td class="alert-danger"></td>
+											
+											<td class="alert-danger"></td>';
+									echo '</tr>';
+									}	
+										
+									
+								}
+					}else{
+						echo '<tr><td>No Result Found</td></tr>';
+					}
+					echo '</tbody></table>';
+						
+						?>
+							</div>
+						</div>
+	
+	<?php
+}
+}
+
+
+function season_wise_delivery_status(){
+	
+?>
+<form method="POST" action="home.php" name="season_wise_delivery_status">
+	<input type="hidden" name="sql" value="season_wise_delivery_status_submit">
+		
+		<div class="sidebar">
+
+			<ul>
+				
+				<li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>
+				<li>
+				<div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+				</li>
+
+			</ul>
+
+		</div>
+<div class="main-area">
+	<div class="table-content">
+
+<div class="headerbar">
+		<div style="padding:1px;" class="navbar">
+			<h4> Season wise Delivery Status </h4>
+		</div>
+	</div>
+		<div class="container-fluid">
+			<div class="row-fluid">
+				
+				<div class="span12">
+					<div class="widget">
+						<div class="widget-title">
+						<h4> Season wise Delivery Status</h4>
+						<button type="submit" class="btn btn-primary"> Submit </button>
+						</div>
+						
+						<div class="padded">
+						
+							
+							SEASON
+								<SELECT name="season">
+								<?php
+									require("admin/connection.php");
+									$SQL="SELECT ord_season,ord_season_year from tbl_order WHERE ord_season is not null GROUP BY ord_season,ord_season_year order by ord_season_year";
+										
+									$rs=odbc_exec($conn_db,$SQL);
+									
+									while(odbc_fetch_row($rs)){
+										$season=odbc_result($rs,'ord_season').odbc_result($rs,'ord_season_year');
+										echo '<option value="'.$season.'">'.$season.'</option>';
+									}
+								?>
+								</SELECT>
+						
+							 <SELECT class="input-big" required="required" id="agent_list" name="agent_responsible" >
+								<option value="All">All</option> 
+								<?php
+									
+									
+									$sql="SELECT agent_responsible FROM tbl_order
+										group by agent_responsible
+										order by agent_responsible";
+									
+									$rs=odbc_exec($conn_db,$sql);
+									if(!$rs)
+										{exit("Error in SQL".$rs);}
+										
+											while (odbc_fetch_row($rs))
+											{
+												$agent_responsible=odbc_result($rs,"agent_responsible");
+												
+												echo '<option value="'.$agent_responsible.'">'.$agent_responsible.'</option>';			
+											}
+											
+								?>
+								
+								</select>
+							
+						</div>
+	
+				
+			</div>
+		
+		</form>
+		<?php
+
+
+}
+
+function season_wise_delivery_status_submit(){
+	require('admin/connection.php');
+	
+		$season				=$_POST["season"];
+		$agent_responsible	=$_POST["agent_responsible"];
+		
+		
+		$condition='';
+		if($agent_responsible<>'All'){
+			$condition.=" AND agent_responsible = '$agent_responsible'";	
+		}
+		
+		$SQL="SELECT cust_code FROM tbl_customer WHERE cust_code is not null ";
+		
+		$SQL.=$condition;
+		
+		$rs=odbc_exec($conn_db,$SQL);
+		$cust_code='';
+		while(odbc_fetch_row($rs)){
+			$cust_code.="'".odbc_result($rs,'cust_code')."',";
+		}
+		
+		$cust_code=rtrim($cust_code,",");
+		
+		
+		 $Query="
+			SELECT COH.IDENTITY Customer_ID, COH.NAME Customer_Name,
+                sum(COL.BUY_QTY_DUE) ORDERED_QTY, 
+                sum(COU.INVOICED_QTY) INVOICED_QTY
+            FROM 
+                 ifsapp.CUSTOMER_ORDER_INV_HEAD_UIV COH, 
+                 ifsapp.CUSTOMER_ORDER_INV_ITEM_UIV cou,
+                 ifsapp.CUSTOMER_ORDER_JOIN_UIV COL 
+                 
+            WHERE
+                 COH.IDENTITY like 'U1CEX%' AND 
+                 COH.SERIES_ID='CD' AND 
+                 COU.INVOICE_ID=COH.INVOICE_ID 
+                 AND COU.IDENTITY=COH.IDENTITY 
+                 and cou.SALE_UM !='*'
+				 AND COL.LINE_STATE  !='Cancelled'
+                 AND   COH.CONTRACT=COU.CONTRACT AND
+                 COH.CONTRACT='UNIT1' AND
+                 COU.ORDER_NO= COL.ORDER_NO AND
+                 COU.ORDER_NO like ('%$season%') AND
+				 COH.IDENTITY in ($cust_code)
+            GROUP BY
+                COH.IDENTITY, COH.NAME";
+
+		$ts=odbc_exec($conn_ifs,$Query);
+/* 	echo '<pre>';
+	print_r(odbc_result_all($ts));
+	echo '</pre>';
+	*/
+	?> 
+	<div class="sidebar">
+
+			<ul>
+				
+				<li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>
+				<li>
+				<div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+				</li>
+
+			</ul>
+
+		</div>
+<div class="main-area">
+	<div class="table-content">
+
+<div class="headerbar">
+		<div style="padding:1px;" class="navbar">
+			<h4> Season wise Delivery Status </h4>
+		</div>
+	</div>
+		<div class="container-fluid">
+			<div class="row-fluid">
+	
+<div class="table-responsive table-bordered">	
+					
+					
+						<span class="label label-primary">Export : </span>
+					<a href="#" class="btn btn-primary " ><i onclick="tableToExcel('delivery_state', 'delivery_state')" class="fa fa-file-excel-o fa-2x"></i></a>
+							<table class="table table-bordered table-striped table-hover table-heading table-datatable" id="delivery_state">
+								<thead>
+									<th>SEASON : <?php echo $season;?></th>
+									<th>UPTO DATE : <?php echo DATE("d-M-Y h:i:m");?></th>
+								</thead>
+								<tbody>
+									<?php
+									WHILE (odbc_fetch_row($ts)){
+										$ord_qty=odbc_result($ts,"ORDERED_QTY");
+										$inv_qty=odbc_result($ts,"INVOICED_QTY");
+										$rem_qty=$ord_qty-$inv_qty;
+									echo '<tr>
+											<th colspan=2>'.odbc_result($ts,"Customer_ID").'-'.odbc_result($ts,"Customer_Name").'</th>
+										</tr>
+										<tr>
+										<td>ORDERED QUANTITY</td>
+										<td>'.odbc_result($ts,"ORDERED_QTY").'</td>
+										</tr>
+										<tr><td>SHIPMENT QUANTITY</td>
+											<td>'.odbc_result($ts,"INVOICED_QTY").'</td>
+										</tr>
+										<tr>
+										<td>REMAINING SHIPMENT</td>
+											<td class="'.($rem_qty>0? "alert alert-error": "alert alert-info" ).'">'.$rem_qty.'</td>
+										</tr>';
+									}
+									?>
+								</tbody>
+							</table>
+							
+						</div>
+					</div>
+				</div>
+							
+	
+	<?php
+}

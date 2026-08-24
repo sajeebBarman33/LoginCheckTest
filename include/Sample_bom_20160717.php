@@ -1,0 +1,1250 @@
+<?php
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+
+/**
+ * Description of Sample_bom
+ *
+ * @author abid0_000
+ */
+if (isset($_GET['token']) && $_GET['token'] == 'sample_details' && isset($_GET['sample_order_id'])) {
+    require '../admin/connection.php';
+
+    $sample_order_id = $_GET['sample_order_id'];
+
+    $sql = "select * from tbl_sample_order where sample_order_id=$sample_order_id";
+
+    $rs = odbc_exec($conn_db, $sql);
+    $field = odbc_num_fields($rs);
+    ?>
+    <div class="row">
+        <div class="col-md-5 padded">
+            <table class="table table-bordered">
+                <?php
+                for ($n = 1; $n <= $field; $n++) {
+                    echo '<tr>';
+                    echo '<td>' . strtoupper(str_replace("_", " ", odbc_field_name($rs, $n))) . '</td><td>' . odbc_result($rs, $n) . '</td>';
+                    echo '</tr>';
+                }
+                ?>
+            </table>    
+        </div>
+        <div class="col-md-7 ">
+            <table class="table  table-bordered">
+                <tbody>
+                    <?php
+                    $sql = "SELECT [element]      ,[material]      ,[um]  FROM [tbl_sample_material_dtls] where sample_order_id=$sample_order_id";
+
+                    $rs = odbc_exec($conn_db, $sql);
+                    $field = odbc_num_fields($rs);
+
+                    echo '<thead><tr>';
+                    for ($n = 1; $n <= $field; $n++) {
+
+                        echo '<td>' . strtoupper(str_replace("_", " ", odbc_field_name($rs, $n))) . '</td>';
+                    }echo '</tr></thead><tbody>';
+                    while (odbc_fetch_row($rs)) {
+                        echo '<tr>';
+                        for ($n = 1; $n <= $field; $n++) {
+
+                            echo '<td>' . odbc_result($rs, $n) . '</td>';
+                        }
+                        echo '</tr>';
+                    }
+                    ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php
+    exit;
+}
+
+class Sample_bom {
+
+    //put your code here
+
+    public function change_request_form() {
+        require 'admin/connection.php';
+        ?>
+        <form method="post" action="techsheet.php" id="change_request_form" onKeyPress="return disableEnterKey(event)">
+            <input type="hidden" name="sql" value="change_request_form_submit"/>
+            <input type="hidden" name="user_from_id" value="<?php echo uniqid(); ?>"/>
+            <div class="sidebar">
+                <ul>
+                    <li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>			
+                    <li><a href="home.php?m=<?php echo md5('sample_details_search_form'); ?>"><img alt="" src="images/search.png" title="Search"></a></li>
+                    <li>
+                    <!-- <a><button class="btn btn-link" type="submit"> <i class="fa fa-save fa-2x"></i></button></a>  -->
+                        <a href="#" onclick="document.forms['change_request_form'].submit();  return false;"><i class="fa fa-save fa-2x text-center"></i></a>
+                    </li>
+                    <li><div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div></li>
+                </ul>
+            </div>
+            <div class="main-area">
+                <div class="table-content">
+                    <div class="headerbar">
+                        <div>
+                            <h4>Sample Change Request Form</h4>
+                        </div>
+                    </div>		
+                    <div class="container-fluid">
+                        <div class="row-fluid">
+                            <div class="col-md-5">
+                                <div class="widget">
+                                    <div class="widget-title">
+                                        Enter Change(s) Here
+                                    </div>
+                                    <div class="padded">
+                                        <label>Sample Order No</label>
+                                        <?php
+                                        $sql = "SELECT distinct[sample_order_no] FROM tbl_sample_order where valid=1
+								UNION ALL
+							SELECT distinct[sample_order_no] FROM tbl_sample_info where valid=1";
+                                        $rs = odbc_exec($conn_db, $sql);
+                                        if (!$rs) {
+                                            exit("Error in SQL" . $rs);
+                                        }
+                                        $type_ahead_data = '';
+                                        while (odbc_fetch_row($rs)) {
+                                            $srf_no = odbc_result($rs, "sample_order_no");
+                                            $type_ahead_data.="&quot;" . $srf_no . "&quot;,";
+                                        }
+                                        $type_ahead_data = rtrim($type_ahead_data, ",");
+                                        ?>
+                                        <input class="" id="srf_no" required data-items="15" data-provide="typeahead" autocomplete="off" name="sample_order_no" placeholder="" data-source="[<?php echo $type_ahead_data; ?>]" type="text">
+                                        <table class="text-center" id="sample_material">
+                                            <tr>
+                                                <th >Element</th>
+                                                <th>Material</th>
+                                                <th class="text-right" align="right"><a href="#" id="cmd_add_row" class="btn btn-success btn-mini "> <i class="fa fa-plus"> Row</i></a></th>
+                                            </tr>
+                                            <tr id="row_add1">
+                                                <td>
+                                                    <input type="hidden" name="sl[]" value="100">
+                                                    <select name="element[]" class="input-medium" id="element" >
+                                                        <option>
+                                                        </option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="text"  name="material[]" />
+                                                </td>
+                                                <td>
+                                                    <a href="#" id="1"  class="drop btn btn-danger btn-mini" name="drop"> <i class="fa fa-trash-o fa-lg"></i></a>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <label>Remarks</label>
+                                        <textarea class="form-control" name="remarks" rows="8"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-7">
+                                <div class="widget">
+                                    <div class="widget-title">
+                                        Change Request List With Status
+                                    </div>
+                                    <div class="padded">
+                                        <?php
+                                        $sql = " select distinct sample_order_no, remarks, isnull(status,'Pending') [status] from tbl_sample_material_change_request "
+                                                . " WHERE status <>'complete' or status='Pending'";
+                                        $rs = odbc_exec($conn_db, $sql);
+                                        echo ODBCToHTMLTable($rs, 'class="table table-bordered"', "");
+                                        ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        <?php
+    }
+
+    public function change_request_form_submit() {
+        include('admin/connection.php');
+        $user_id = $_SESSION['SESS_MEMBER_ID'];
+
+        if ($_SESSION['prevFormID'] == $_POST['user_from_id']):
+            $msg = "Form Already Submitted ";
+            message($msg);
+            return false;
+        endif;
+        $_SESSION['prevFormID'] = $_POST['user_from_id'];
+
+        $sample_order_on = $_POST['sample_order_no'];
+        $sl = $_POST['sl'];
+        $element = $_POST['element'];
+        $remarks = $this->Clean($_POST['remarks']);
+        $entry_date = date("Y-m-d");
+        $val = "";
+
+
+        $query = "INSERT INTO [tbl_sample_material_change_request]
+			   ([sample_order_no]
+			   ,[remarks]
+                           ,[user_id]
+			   ,[entry_date]
+                           ,[status])
+				VALUES
+			   ('$sample_order_on','$remarks','$user_id','$entry_date','Pending')";
+        odbc_exec($conn_db, $query);
+        if (isset($sl)) {
+            foreach ($sl as $i => $sl1) {
+
+                $element1 = $element[$i];
+                $material1 = trim($this->Clean($_POST['material'][$i]));
+                if ($material1 != "") {
+                    $val.="('$sample_order_on','$element1','$material1','$user_id','$entry_date','Pending'),";
+                }
+            }
+            $val = rtrim($val, ',');
+            if ($val != '') {
+                $query = "INSERT INTO [tbl_sample_material_change_request_details]
+			   ([sample_order_no]
+			   ,[element]
+			   ,[material]
+			   ,[user_id]
+			   ,[entry_date]
+                           ,[status])
+				VALUES
+			   $val";
+                odbc_exec($conn_db, $query);
+            }
+
+            $this->bom_change_req_email($sample_order_on);
+
+            if (!odbc_error()) {
+                odbc_commit($conn_db);
+                ?>
+                <script language="javascript">	alert("sample change request save Successfully");</script>
+                <?php
+            } else {
+                odbc_rollback($conn_db);
+            }
+
+            odbc_close($conn_db);
+
+            $this->change_request_form();
+        }
+    }
+
+    public function Clean($input = null) {
+        return str_replace("'", "", $input);
+    }
+
+    public function bom_change_req_email($sample_order_no = null) {
+
+        include("admin/connection.php");
+        $email_message = '';
+        $to = $_SESSION['SESS_EMAIL'];
+        $to_name = $_SESSION['SESS_NAME'];
+
+        $sql = "SELECT *  FROM [tbl_user] WHERE user_area in('PD') AND user_email is not null  ";
+
+        $rs = odbc_exec($conn_db, $sql);
+
+        if (!$rs) {
+            exit("Error in SQL" . $rs);
+        }
+
+        while (odbc_fetch_row($rs)) {
+            $r_email = odbc_result($rs, "user_email");
+            $c = $r_email;
+            $cc_to[] = $c;
+        }
+
+        $cc = implode(", ", $cc_to);
+
+        $bom_no = ReturnFieldValue("tbl_sample_info", "sample_order_no='$sample_order_no'", "bom_no");
+
+        $email_message = 'Dear Sir,<br/><br/>
+        User ' . $to_name . ' has been sent a change request for Sample Order No.' . $sample_order_no . ' and BOM No . ' . $bom_no . '<br/>';
+
+        $email_message.= '<br/><br/>';
+
+        $query = "SELECT [element]  ,[material] FROM [tbl_sample_material_change_request_details]
+			    WHERE [sample_order_no]='$sample_order_no' and [status]='Pending' ";
+        $rs = odbc_exec($conn_db, $query);
+        $rs2 = odbc_exec($conn_db, $query);
+        if (best_odbc_num_rows($rs) > 0) {
+            $email_message.= ODBCToHTMLTable($rs2, 'class="table table-bordered"', "");
+        }
+
+
+        $query = "SELECT distinct remarks FROM [tbl_sample_material_change_request]
+			    WHERE [sample_order_no]='$sample_order_no' and [status]='Pending' ";
+        $rs = odbc_exec($conn_db, $query);
+        $rs2 = odbc_exec($conn_db, $query);
+        if (best_odbc_num_rows($rs) > 0) {
+            $email_message.= ODBCToHTMLTable($rs2, 'class="table table-bordered"', "");
+        }
+
+        $email_message.='<br>
+<br>
+Thanks.<br>
+Order Management System
+<br/>
+
+<br/>
+<i>*** This is system generated notification. Please do not reply. ***</i>
+';
+
+        $subject = 'Material Change Request.';
+
+
+        $e_code = uniqid($_SESSION['SESS_MEMBER_ID']);
+        $user_id = $_SESSION['SESS_MEMBER_ID'];
+
+        $d_time = date('Y-m-d H:i:s');
+
+        $SQL = "INSERT INTO [tbl_email]([e_from],[e_sub],[e_body],[e_code],[entry_date])
+     VALUES
+           ('$to' ,'$subject','$email_message','$e_code','$d_time')";
+
+        odbc_exec($conn_db, $SQL);
+
+        $sql = "SELECT * FROM [tbl_user]
+  WHERE user_area in('OM')  AND user_email is not null ";
+
+        $rs = odbc_exec($conn_db, $sql);
+
+        $value = "('$e_code','$to','$user_id',1,'$d_time'),";
+
+        while (odbc_fetch_row($rs)) {
+            $e_user_id = odbc_result($rs, 'user_id');
+            $e_user_email = odbc_result($rs, 'user_email');
+
+            $value.=" ('$e_code','$e_user_email','$e_user_id',1,'$d_time'),";
+        }
+        $value = rtrim($value, ",");
+
+        $Query = "INSERT INTO [tbl_email_status]
+        ([e_code],[e_receiver],[e_receiver_id],[e_status],[e_update])
+     VALUES
+        $value";
+
+        odbc_exec($conn_db, $Query);
+
+        /* Store email end */
+
+        e_mail($cc, $to, $subject, $email_message);
+    }
+
+    public function pending_sample_change_request() {
+        ?>
+        <div id="sample_info_change" style="display:none">
+            <?php
+            include('admin/connection.php');
+
+			 $user_area=$_SESSION["SESS_AREA"];
+        $condition="";
+        if($user_area=="OM"){
+            $condition=" AND b.bom_group='Group 1' ";
+        }
+        
+            include('admin/connection.php');
+             $query = "SELECT a.*, b.bom_group FROM [tbl_sample_info] a, tbl_bom_master b 
+					where a.BOM_no=b.bom_no and a.sample_order_no  
+					 in(select sample_order_no 
+					 from tbl_sample_material_change_request
+					  where  status='pending')  $condition ";
+			
+			
+           // $query = "SELECT * FROM [tbl_sample_info]   where sample_order_no in(select sample_order_no from tbl_sample_material_change_request where  status='pending')";
+
+            $rs = odbc_exec($conn_db, $query);
+            ?>
+            <div class="row-fluid">
+                <div class="widget">
+                    <table class="table table-condensed table-datatable" id="datatable-1">
+                        <thead>
+                            <tr>
+                                <td>SAMPLE ID</td>
+                                <td>SEASON</td>
+                                <td>SAMPLE ORDER NO</td>
+                                <td>PD SERIAL NO</td>
+                                <td>BOM NO</td>
+                                <td>ARTICLE</td>
+                                <td>LAST</td>
+								<td>GROUP</TD>
+                                <td>ACTION</td>
+                            </tr>
+                        </thead>
+                        <tbdoy>
+                            <?php
+                            while (odbc_fetch_row($rs)) {
+                                ?>
+
+                                <tr>
+                                    <td><?php echo odbc_result($rs, "sample_order_no"); ?></td>
+                                    <td><?php echo odbc_result($rs, "season") . odbc_result($rs, "season_year"); ?></td>
+                                    <td><?php echo odbc_result($rs, "sample_order_no"); ?></td>
+                                    <td><?php echo odbc_result($rs, "pd_sl_no"); ?></td>
+                                    <td><?php echo odbc_result($rs, "BOM_NO"); ?></td>
+                                    <td><?php echo odbc_result($rs, "apex_sales_part"); ?></td>
+                                    <td><?php echo odbc_result($rs, "last"); ?></td>
+									<TD><?php echo odbc_result($rs, "bom_group"); ?></TD>
+                                    <td>
+                                        <form method="POST" name="pd_bom_update_on_change_req" action="techsheet.php">
+                                            <input type="hidden" name="sql" value="pd_bom_update_on_change_req"/>
+                                            <input type="hidden" name="sample_order_no" value="<?php echo odbc_result($rs, "sample_order_no"); ?>">
+                                            <input type="hidden" name="bom_no" value="<?php echo odbc_result($rs, "bom_no"); ?>">
+
+                                            <button type="submit" class="btn btn-small"><i class="fa fa-edit"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <?php
+                            }
+                            ?>
+                            </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+
+        <script>
+            $(function () {
+                $("#sample_info_change").dialog({
+                    height: "auto",
+                    width: "auto",
+                    modal: true,
+                    title: "PENDING SAMPLE LIST FOR CHANGE INFO",
+                    position: "top"
+                });
+            });
+        </SCRIPT>
+        <?php
+    }
+
+    public function pd_bom_update_on_change_req() {
+
+        include('admin/connection.php');
+
+        $bom_no = $_POST['bom_no'];
+        $sample_order_no = $_POST['sample_order_no'];
+        ?>
+
+        <form method="POST" action="techsheet.php" class="form-horizontal" enctype="multipart/form-data" role="form" name="bom_edit_form"  autocomplete="off" onKeyPress="return disableEnterKey(event)" >
+            <input type="hidden" name="sql" value="Sample_change_request_complete">
+            <input type="hidden" name="action" value="bom_update">
+            <input type="hidden"  name="user_from_id" value="<?php echo uniqid($_SESSION['SESS_MEMBER_ID'] . '_'); ?>" />
+
+            <div class="sidebar">
+                <ul>				
+                    <li>
+                        <a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a>
+                    </li>
+                    <li>
+                        <a ><span id="bom_structure_search_criteria"><i class="fa fa-search fa-2x text-center"></i> </a> </span>
+                    </li>
+                    <li>
+                        <a href="#" onclick="document.forms['bom_edit_form'].submit();
+                                return false;"><i class="fa fa-save fa-2x text-center"></i></a>
+                    </li>
+                    <li>
+                        <div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div>
+                    </li>
+
+                    <span id="load"></span>
+                </ul>
+            </div>
+
+            <div class="main-area">
+                <div class="table-content">
+                    <div class="row-fluid">
+                        <div class="col-sm-4" id="sample_info" >
+                            <div class="panel panel-info">
+                                <div class="panel-heading">
+                                    <STRONG> Requested Change Info  </STRONG>
+                                    <span class="pull-right">
+                                        Sample :<?php echo $sample_order_no; ?>
+                                        <input type="hidden" name="sample_order_no" value="<?php echo $sample_order_no; ?>">
+                                    </span>
+
+                                </div>
+                                <div class="panel-body">
+
+                                    <?php
+                                    $query = "SELECT [element]  ,[material], status FROM [tbl_sample_material_change_request_details]
+			    WHERE [sample_order_no]='$sample_order_no'";
+                                    $rs = odbc_exec($conn_db, $query);
+                                    $rs2 = odbc_exec($conn_db, $query);
+                                    if (best_odbc_num_rows($rs) > 0) {
+                                        echo ODBCToHTMLTable($rs2, 'class="table table-bordered"', "");
+                                    }
+
+
+                                    $query = "SELECT distinct remarks, status,CONVERT(NVARCHAR, entry_date, 106)Entry_Date FROM [tbl_sample_material_change_request]
+			    WHERE [sample_order_no]='$sample_order_no'";
+                                    $rs = odbc_exec($conn_db, $query);
+                                    $rs2 = odbc_exec($conn_db, $query);
+                                    if (best_odbc_num_rows($rs) > 0) {
+                                        echo ODBCToHTMLTable($rs2, 'class="table table-bordered"', "");
+                                    }
+                                    ?>
+
+
+                                </div>
+                            </div><!---panel-->
+                        </div><!---col-sm-4-->
+
+                        <div class="col-sm-8" id="details">
+
+                            <?php
+                            include('admin/connection.php');
+//                     Stop 14 02 2016 by abid
+//                    $sql = "select top 1 a.* from
+//			dbo.tbl_BOM a
+//			WHERE a.BOM_NO=$bom_no";
+//                     New add 14 02 2016 by abid
+                            $sql = "SELECT * FROM tbl_bom_master WHERE BOM_NO=$bom_no";
+
+                            $rs = odbc_exec($conn_db, $sql);
+                            if (!$rs) {
+                                exit("Error in SQL" . $rs);
+                            }
+                            while (odbc_fetch_row($rs)) {
+                                $BOM_NO = odbc_result($rs, "BOM_NO");
+                                $APEX_SALES_PART = odbc_result($rs, "APEX_SALES_PART");
+                                $LAST = odbc_result($rs, "LAST");
+                                $REVISION = odbc_result($rs, "REVISION");
+                                $ALTERNATIVENO = odbc_result($rs, "ALTERNATIVENO");
+                                $old_apex_article = ReturnFieldValue("tbl_article_last", "APEX_SALES_PART='$APEX_SALES_PART'", "old_apex_article");
+
+                                $bom_group = odbc_result($rs, "bom_group");
+
+                                $note = odbc_result($rs, "note");
+                                $sock_knife_no = odbc_result($rs, "sock_knife_no");
+                            }
+                            ?>
+
+                            <div class="row-fluid">
+                                <div class="col-sm-12">
+                                    <div class="widget">
+                                        <div class="widget-title">
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    <div id="coll" class="btn btn-default" title="Sample Entry Form Hide/Show"><i class="fa fa-expand"></i></div>
+                                                    <strong>ARTICLE : </strong>
+                                                    <input type="text" id="hidden_article" class="input-medium" name="hidden_article" value="<?php echo $APEX_SALES_PART; ?>"/>
+                                                    <strong>OLD ARTICLE : </strong>
+                                                    <input type="text" id="old_apex_article" class="input-small" name="old_apex_article" value="<?php echo $old_apex_article; ?>"/>
+                                                    <strong>LAST : </strong>
+                                                    <input type="text" id="hidden_last" name="hidden_last" class="input-small" value="<?php echo $LAST; ?>"/>
+                                                    <strong>REVISION : </strong>
+                                                    <input type="text" id="hidden_revision" class="qty" name="hidden_revision" value="<?php echo $REVISION; ?>"/>
+                                                    <strong>ALTERNATIVE :</strong>
+                                                    <input type="text" id="hidden_alternation" class="qty" name="hidden_alternation" value="<?php echo $ALTERNATIVENO; ?>"/>
+                                                    <input type="hidden" name="BOM_NO" value="<?php echo $bom_no; ?>" />
+                                                    <strong>GROUP :</strong>
+                                                    <select  id="bom_group" name="bom_group" class="input-small">
+                                                        <option value=""  <?php
+                                                        if ($bom_group == "") {
+                                                            echo "SELECTED";
+                                                        }
+                                                        ?>></option>
+                                                        <option value="Group 1" <?php
+                                                        if ($bom_group == "Group 1") {
+                                                            echo "SELECTED";
+                                                        }
+                                                        ?>>Group 1</option>
+                                                        <option value="Group 2" <?php
+                                                        if ($bom_group == "Group 2") {
+                                                            echo "SELECTED";
+                                                        }
+                                                        ?>>Group 2</option>
+                                                        <option value="Group 3" <?php
+                                                        if ($bom_group == "Group 3") {
+                                                            echo "SELECTED";
+                                                        }
+                                                        ?>>Group 3</option>
+                                                    </select>
+                                                    Knife No: <input type="text" name="sock_knife_no" class="input-small" value="<?php echo $sock_knife_no; ?>"/>
+                                                    <div class="pull-right"><input type="checkbox" name="create_copy"> COPY</div>
+                                                    <textarea id="note" name="note" class="form-control" placeholder="Note"><?php echo $note; ?></textarea>
+
+
+                                                </div>
+                                                <!-- <div class="col-sm-1">
+                                                    <div class="pull-right"><input type="checkbox"  name="get_rate" value="get_rate" />With Rate</div>
+                                                </div>-->
+
+                                            </div>
+                                        </div>
+                                        <div class="padded">
+                                            <span id="load"></span>
+                                            <div id="tabs">
+                                                <ul>
+                                                    <?php
+                                                    include('admin/connection.php');
+                                                    $sql = " select a.SECTION ,b.code from
+                                                    dbo.tbl_part_material a
+                                                    left join
+                                                    tbl_element_section b
+                                                    on a.SECTION=b.element_section
+                                                    group by a.SECTION,b.code
+                                                    order by b.code";
+
+                                                    $rs = odbc_exec($conn_db, $sql);
+                                                    if (!$rs) {
+                                                        exit("Error in SQL" . $rs);
+                                                    }
+                                                    $section_array = array();
+                                                    while (odbc_fetch_row($rs)) {
+                                                        $section = trim(odbc_result($rs, "SECTION"));
+
+                                                        echo '<li><a href="#' . mb_strtoupper($section) . '">' . mb_strtoupper($section) . '</a></li>';
+                                                        $section_array[] = mb_strtoupper($section);
+                                                    }
+                                                    echo '<li ><a href="#IMAGE">IMAGE</a></li>';
+                                                    ?>
+                                                </ul>
+                                                <!-- for dynamic tab sheet-->
+                                                <?php
+                                                foreach ($section_array as $key => $sec) {
+                                                    echo '<div class ="content" id="' . $sec . '">';
+                                                    $sql = " SELECT AA.SL, AA.CODE, AA.SECTION, AA.ELEMENT, AA.ELEMENT_TYPE, AA.MATERIAL,  AA.MATERIALDESC, AA.QUANTITY, AA.UOM, AA.STARTING_CODE, AA.position, AA.finish_type, AA.stampa_code, AA.op_no
+                                                    FROM 
+                                                                 (SELECT b.SL, b.CODE, b.SECTION , b.ELEMENT, b.ELEMENT_TYPE, a.MATERIAL , a.MATERIALDESC, a.QUANTITY, a.UOM, b.STARTING_CODE
+                                                                         ,a.position, a.finish_type, a.stampa_code, a.op_no
+                                                                         FROM tbl_part_material  b   
+                                                                         LEFT OUTER JOIN tbl_BOM a 
+                                                                         ON b.code=a.ELEMENT_CODE AND a.ELEMENT_SECTION=b.section AND a.BOM_NO='$bom_no'
+                                                                 ) AA 
+                                                   WHERE AA.section ='$sec' ORDER BY AA.CODE";
+
+                                                    $rs = odbc_exec($conn_db, $sql);
+                                                    if (!$rs) {
+                                                        exit("Error in SQL" . $rs);
+                                                    }
+                                                    $section_array = array();
+                                                    $total = odbc_num_rows($rs);
+                                                    ?>
+                                                    <table class="table table-condensed table-hover">
+                                                        <thead>
+                                                            <tr style="border:1px solid gray; padding:5px; ">
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Sl</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Element</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; " colspan="2">Material</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Position</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Finish Type</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Stampa Code</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">Quantity</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">UM</th>
+                                                                <th class="text-center"style="border:1px solid gray; padding:3px; ">OP No</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody style="padding:5px;">
+                                                            <?php
+                                                            while (odbc_fetch_row($rs)) {
+                                                                $sl = odbc_result($rs, "SL");
+                                                                $code = odbc_result($rs, "CODE");
+                                                                $element = odbc_result($rs, "ELEMENT");
+                                                                $material = odbc_result($rs, "MATERIAL");
+                                                                $MATERIALDESC = odbc_result($rs, "MATERIALDESC");
+                                                                $STARTING_CODE = odbc_result($rs, "STARTING_CODE");
+                                                                $um = odbc_result($rs, "UOM");
+                                                                $quantity = round(odbc_result($rs, "QUANTITY"), 3);
+                                                                $element_type = odbc_result($rs, "ELEMENT_TYPE");
+                                                                $position = odbc_result($rs, "position");
+                                                                $finish_type = odbc_result($rs, "finish_type");
+                                                                $stampa_code = odbc_result($rs, "stampa_code");
+                                                                $op_no = odbc_result($rs, "op_no");
+
+                                                                if ($element_type == 'COMMON') {
+                                                                    $bgcolor = "#645383";
+                                                                } else {
+                                                                    $bgcolor = "#3E3e3e";
+                                                                }
+
+                                                                $style = '';
+                                                                if (strlen($material) > 0)
+                                                                    $style = 'style="color:GREEN;"';
+                                                                ?>
+                                                                <tr style="border:1px solid gray; padding:5px; ">
+                                                                    <td style="background-color:#CDCDCD;">
+                                                                        <span id="arrow_<?php echo $code; ?>"><?php echo $code; ?>
+                                                                            <input type="hidden" name="element_sl[]" value="<?php echo $sl; ?>" />
+                                                                    </td>
+                                                                    <td style="background-color:#CDCDCD;">
+                                                                        <input type="hidden" name="code<?php echo $sl; ?>" value="<?php echo $code; ?>" />
+                                                                        <input type="hidden" name="section<?php echo $sl; ?>" value="<?php echo $sec; ?>" />
+                                                                        <input type="hidden" name="element<?php echo $sl; ?>" value="<?php echo $element; ?>" />
+                                                                        <input type="hidden" class="hidden_code" id="startingcode_<?php echo $sl; ?>" value="<?php echo $STARTING_CODE; ?>"/>
+                                                                        <?php echo $element; ?>
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text"  class="material form-control clr" id="material_<?php echo $sl; ?>" placeholder="Code" name="material<?php echo $sl; ?>" value="<?php echo $material; ?>" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class=" MATERIALDESC form-control clr" id="MATERIALDESC_<?php echo $sl; ?>" placeholder="Description" name="MATERIALDESC<?php echo $sl; ?>"  value="<?php echo $MATERIALDESC; ?>" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class="form-control position clr" name="position<?php echo $sl; ?>"  id="position<?php echo $sl; ?>" value="<?php echo $position; ?>"/>
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class="form-control finish_type clr" name="finish_type<?php echo $sl; ?>"  id="finish_type<?php echo $sl; ?>" value="<?php echo $finish_type; ?>" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class="form-control stampa_code clr" name="stampa_code<?php echo $sl; ?>"  id="stampa_code<?php echo $sl; ?>" value="<?php echo $stampa_code; ?>"/>
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class="form-control input-mini clr" name="quantity<?php echo $sl; ?>"  id="quantity<?php echo $sl; ?>" value="<?php echo $quantity; ?>" onkeypress="return isNumberKey(event)" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input type="text" class="form-control input-mini clr"  name="um<?php echo $sl; ?>"  id="um<?php echo $sl; ?>"  value="<?php echo $um; ?>"/>
+                                                                    </td>
+
+                                                                    <td>
+                                                                        <input type="text" class="form-control input-mini op_no clr"  name="op_no<?php echo $sl; ?>"  id="op_no<?php echo $sl; ?>"  value="<?php echo $op_no; ?>"/>
+                                                                    </td>
+                                                                </tr>                                                       
+                                                                <?php
+                                                            }//End While
+                                                            ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                <?php
+                                            }//End Section loop
+                                            ?>
+                                            <div id="IMAGE">
+                                                <div class="widget">
+                                                    <div class="widget-title">
+                                                        Upload Image
+                                                    </div>
+                                                    <div class="padded">
+                                                        <?php
+                                                        $sql = " SELECT [bom_no]
+                                                            ,[field_name]
+                                                            ,[file_name]
+                                                            ,[file_path]
+                                                            ,[entry_date]
+                                                            ,[user_id] FROM [tbl_bom_img_path] WHERE BOM_NO=$bom_no order by sl";
+
+                                                        $rs = odbc_exec($conn_db, $sql);
+                                                        if (!$rs) {
+                                                            exit("Error in SQL" . $rs);
+                                                        }
+
+                                                        while (odbc_fetch_row($rs)) {
+                                                            $field_name = trim(odbc_result($rs, 'field_name'));
+                                                            $file_name = trim(odbc_result($rs, 'file_name'));
+                                                            $file_path = trim(odbc_result($rs, 'file_path'));
+                                                            if ($file_path == '') {
+                                                                $file_path = '#';
+                                                            }
+                                                            ?>
+                                                            <h3><?php echo strtoupper($field_name); ?> :</h3><input type='file' name="<?php echo strtolower($field_name); ?>_img"  accept="image/x-png, image/gif, image/jpeg" onchange="IMGreadURL(this, '<?php echo $field_name; ?>_img');" />
+                                                            <br/><input type="checkbox" name="chk_<?php echo strtoupper($field_name); ?>" <?php if (strlen($file_name) < 1) echo "checked='checked'"; ?>/> Check for Remove Image
+                                                            <img id="<?php echo strtoupper($field_name); ?>_img" src="<?php echo $file_path; ?>" alt=""  class="img-thumbnail img-responsive "   />
+
+                                                            <?php
+                                                        }
+                                                        ?>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- for dynamic tab sheet-->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        <?php
+    }
+
+    public function Sample_change_request_complete() {
+        include("admin/connection.php");
+        odbc_autocommit($conn_db, false);
+        $sample_order_no = $_POST['sample_order_no'];
+
+        if (isset($sample_order_no)) {
+            $query = "UPDATE [tbl_sample_material_change_request]
+               SET status='complete'
+             WHERE [sample_order_no]='$sample_order_no' and status='Pending'";
+            odbc_exec($conn_db, $query);
+
+            $query = "UPDATE [tbl_sample_material_change_request_details]
+               SET status='complete'
+             WHERE [sample_order_no]='$sample_order_no' and status='Pending'";
+            odbc_exec($conn_db, $query);
+
+            bom_edit_submit();
+        }
+    }
+
+    public function sample_migrate() {
+        require 'admin/connection.php';
+        ?>
+        <form method="post" action="techsheet.php" id="sample_migrate_form" onKeyPress="return disableEnterKey(event)">
+            <input type="hidden" name="sql" value="sample_migrate_submit"/>
+            <input type="hidden" name="user_from_id" value="<?php echo uniqid(); ?>"/>
+            <div class="sidebar">
+                <ul>
+                    <li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>			
+                    <li><a href="home.php?m=<?php echo md5('sample_details_search_form'); ?>"><img alt="" src="images/search.png" title="Search"></a></li>
+                    <li>
+                        <a><button class="btn btn-link" type="submit"> <i class="fa fa-save fa-2x"></i></button></a>  
+                           <!--<a href="#" onclick="document.forms['sample_migrate_form'].submit();  return false;"><i class="fa fa-save fa-2x text-center"></i></a>-->
+                    </li>
+                    <li><div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div></li>
+                </ul>
+            </div>
+            <div class="main-area">
+                <div class="table-content">
+                    <div class="headerbar">
+                        <div>
+                            <h4>Sample Change Request Form</h4>
+                        </div>
+                    </div>		
+                    <div class="container-fluid">
+                        <div class="row-fluid">
+                            <div class="col-md-2">
+                                <div class="widget">
+                                    <div class="widget-title">
+
+                                    </div>
+                                    <div class="padded">
+                                        <label>Sample Order ID</label>
+
+                                        <?php
+                                        $sql = "SELECT sample_order_id FROM tbl_sample_order where valid=1";
+                                        ?>
+                                        <select name="sample_order_id" class="form-control" id="sample_order_id" required>
+                                            <?php
+                                            $rs = odbc_exec($conn_db, $sql);
+                                            while (odbc_fetch_row($rs)) {
+                                                $srf_no = odbc_result($rs, "sample_order_id");
+                                                echo '<option value="' . $srf_no . '">' . $srf_no . '</option>';
+                                            }
+                                            ?>        
+                                        </select>                                        
+                                        <!-- <input class="" id="srf_no" required data-items="15" data-provide="typeahead" autocomplete="off" name="sample_order_id" placeholder="" data-source="[<?php echo $type_ahead_data; ?>]" type="text">-->                                       
+                                        <label>BOM No</label>
+                                        <input type="text" class="form-control" name="BOM_No" id="BOM_No" required/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-10 hide" id="dtls">
+                                <div class="widget">
+                                    <div class="widget-title">
+                                        Sample Details
+                                    </div>
+                                    <div class="padded" id="sample_details">
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        <?php
+    }
+
+    function sample_migrate_submit() {
+        require 'admin/connection.php';
+        $Return = odbc_autocommit($conn_db, FALSE);
+
+        if ($_SESSION['prevFormID'] == $_POST['user_from_id']):
+            $msg = "Form Already Submitted ";
+            message($msg);
+            return false;
+        endif;
+        $_SESSION['prevFormID'] = $_POST['user_from_id'];
+
+        $sample_order_id = $_POST['sample_order_id'];
+        $BOM_No = $_POST['BOM_No'];
+		
+		$connect_date=date("Y-m-d");
+
+        $sql = " INSERT INTO tbl_sample_info(
+		[sample_order_id]
+                ,[sample_order_no]
+                ,[cust_code]
+                ,[cust_name]
+                ,[apex_sales_part]
+                ,[old_apex_aritcle]
+                ,[last]
+                ,[pair]
+                ,[size]
+                ,[sock_label]
+                ,[sock_design]
+                ,[request_date]
+                ,[delivery_date]
+                ,[pd]
+                ,[dispatch_date]
+                ,[sample_status]
+                ,[approval]
+                ,[agent_responsable]
+                ,[remarks]
+                ,[picture]
+                ,[valid]
+                ,[user_name]
+                ,[entry_date]
+                ,[update_date]
+                ,[sample_type]
+                ,[awb_no]
+                ,[approved_date]
+                ,[remarks2]
+                ,[remarks3]
+                ,[awb_no2]
+                ,[sample_cat]
+                ,[sample_cat_status]
+                ,[sample_cat_status_date]
+                ,[pd_sl_no]
+                , [release_status]
+                ,[season]
+                ,[season_year]
+                , [article_order_type]
+                ,[BOM_No]
+                ,bom_status
+				,[bom_connect_date])
+
+          SELECT [sample_order_id]
+                ,[sample_order_no]
+                ,[cust_code]
+                ,[cust_name]
+                ,[apex_sales_part]
+                ,[old_apex_aritcle]
+                ,[last]
+                ,[pair]
+                ,[size]
+                ,[sock_label]
+                ,[sock_design]
+                ,[request_date]
+                ,[delivery_date]
+                ,[pd]
+                ,[dispatch_date]
+                ,[sample_status]
+                ,[approval]
+                ,[agent_responsable]
+                ,[remarks]
+                ,[picture]
+                ,[valid]
+                ,[user_name]
+                ,[entry_date]
+                ,[update_date]
+                ,[sample_type]
+                ,[awb_no]
+                ,[approved_date]
+                ,[remarks2]
+                ,[remarks3]
+                ,[awb_no2]
+                ,[sample_cat]
+                ,[sample_cat_status]
+                ,[sample_cat_status_date]
+                ,[pd_sl_no]
+                ,'PLANNED' as [release_status]
+                , left([sample_order_no],2)[season]
+                ,cast( ( SUBSTRING([sample_order_no],3,2)) as int)[season_year]
+                ,'old' [article_order_type]
+                ,'$BOM_No' [BOM_No]
+                ,''    bom_status
+				,'$connect_date'
+            FROM tbl_sample_order
+            where sample_order_id=$sample_order_id";
+			
+        odbc_exec($conn_db, $sql);
+
+
+		$sql_history = "INSERT INTO tbl_sample_order_history SELECT * FROM tbl_sample_order where sample_order_id=$sample_order_id";
+        odbc_exec($conn_db, $sql_history);
+        
+
+
+        $sql = " delete FROM tbl_sample_order  where sample_order_id=$sample_order_id";
+
+        odbc_exec($conn_db, $sql);
+
+
+        if (!odbc_error()) {
+            odbc_commit($conn_db);
+            echo '<script language="javascript">alert("Operation Successfully completed");	</script>';
+        } else {
+            odbc_rollback($conn_db);
+            echo '<script language="javascript">alert("Operation Fail");	</script>';
+        }
+        odbc_close($conn_db);
+
+        $this->sample_migrate();
+    }
+	
+	
+	 function report_on_sample_change() {
+        require 'admin/connection.php';
+        ?>
+        <form method="post" action="techsheet.php" id="change_request_form" onKeyPress="return disableEnterKey(event)">
+            <input type="hidden" name="sql" value="report_on_sample_change_submit"/>
+            <input type="hidden" name="user_from_id" value="<?php echo uniqid(); ?>"/>
+            <div class="sidebar">
+                <ul>
+                    <li><a href="home.php?m=home"><img alt="" src="images/dashboard24x24.png" title="Dashboard"></a></li>			
+                    <li><a href="home.php?m=<?php echo md5('sample_details_search_form'); ?>"><img alt="" src="images/search.png" title="Search"></a></li>
+                    <li>
+                    <!-- <a><button class="btn btn-link" type="submit"> <i class="fa fa-save fa-2x"></i></button></a>  -->
+                        <a href="#" onclick="document.forms['change_request_form'].submit();  return false;"><i class="fa fa-save fa-2x text-center"></i></a>
+                    </li>
+                    <li><div style="color:#ACACAC; text-align:center;" id="loading" ><img src="images/loading_transparent.gif"><br /> loading..</div></li>
+                </ul>
+            </div>
+            <div class="main-area">
+                <div class="table-content">
+                    <div class="headerbar">
+                        <div>
+                            <h4>Sample Change Request</h4>
+                        </div>
+                    </div>		
+                    <div class="container-fluid">
+                        <div class="row-fluid">
+                            <div class="col-md-3">
+                                <div class="widget">
+                                    <div class="widget-title">
+                                        Search Parameter
+                                    </div>
+                                    <div class="padded">
+
+                                        <table>
+
+                                            <tr>
+                                                <td>
+                                                    <span class="label label-info"><input type="checkbox" name="chk_sample_order_no"> Sample Order No </span>
+                                                    <input type="text" name="sample_order_no" >
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>
+                                                    <span class="label label-danger"><input type="checkbox" name="chk_cust"> Customer </span>
+                                                    <select name="cust_code">
+                                                        <?php
+                                                        $sql = "SELECT * FroM tbl_customer";
+                                                        $rs = odbc_exec($conn_db, $sql);
+                                                        while (odbc_fetch_row($rs)) {
+                                                            echo '<option value="' . odbc_result($rs, "cust_code") . '">' . odbc_result($rs, "cust_name") . '</option>';
+                                                        }
+                                                        ?>
+                                                    </select>
+                                                </td>
+                                            </tr>
+
+
+
+                                            <tr>
+                                                <td>
+                                                    <span class="label label-warning"><input type="checkbox" name="chk_entry_date"> Entry Date </span>
+                                                    <input type="text" name="entry_date" class="datepicker">
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>
+                                                    <span class="label label-success"><input type="checkbox" name="chk_status"> Status </span>
+                                                    <select name="status">
+                                                        <option value="complete">Complete</option>
+                                                        <option value="Pending">Pending</option>
+                                                    </select>
+                                                </td>
+                                            </tr>
+
+                                        </table>
+
+                                    </div>
+
+                                    <div class="panel-footer">
+                                        <button type="submit" class=" btn btn-primary">Submit </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            </form>
+
+                            <?php
+                        }
+
+                        function report_on_sample_change_submit() {
+                            require("admin/connection.php");
+                            $condition = "";
+                            $search_crite="";
+                            if (isset($_POST["chk_sample_order_no"])) {
+                                $sample_order_no = $_POST['sample_order_no'];
+                                $condition.= " AND sc.sample_order_no='$sample_order_no' ";
+                                $search_crite.='<span class="label label-info"> Sample Order No : '. $sample_order_no.'</span>';
+                            }
+                            if (isset($_POST["chk_entry_date"])) {
+                                $entry_date = $_POST['entry_date'];
+                                $condition.= " AND sc.entry_date='$entry_date' ";
+                                $search_crite.='<span class="label label-warning"> Entry Date : '. $entry_date.'</span>';
+                            }
+                            if (isset($_POST["chk_status"])) {
+                                $status = $_POST['status'];
+                                $condition.= " AND sc.status='$status' ";
+                                $search_crite.='<span class="label label-success"> Status : '. $status.'</span>';
+                            }
+                            if (isset($_POST["chk_cust"])) {
+                                $cust_code = $_POST['cust_code'];
+                                $condition.= " AND si.cust_code='$cust_code' ";
+                                $search_crite.='<span class="label label-danger"> Customer : '. $cust_code.'</span>';
+                            }
+
+                                                          $sql = " SELECT sc.sample_order_no, si.cust_code, 
+                                        si.cust_name, sc.entry_date, sc.status, sc.remarks, d.element, d.material
+                                            FROM tbl_sample_material_change_request sc 
+                                            left outer join tbl_sample_info si on sc.sample_order_no=si.sample_order_no
+                                            left outer join tbl_sample_material_change_request_details d on d.sample_order_no= sc.sample_order_no
+                                        WHERE si.cust_code<>'' $condition";
+										
+										   $sql = " SELECT sc.sample_order_no, si.cust_code, 
+                                    si.cust_name, sc.entry_date, sc.status, sc.remarks, d.element, d.material
+                                    , bm.bom_group, si.BOM_no, si.release_status as bom_status
+                                    , ord.shop_order_no,
+									case when ord.spec_status=0 and si.release_status='Complete' then 'Complete by PD'
+                                                     when ord.spec_status=1 and si.release_status='Complete' then 'Verified by IB'
+                                                     when ord.spec_status=2 and si.release_status='Complete' then 'Delivered to Floor'
+                                                     when ord.spec_status=3 and si.release_status='Complete' then 'Open for Edit by PD'
+                                                     when ord.spec_status=4 and si.release_status='Complete' then 'Open For Edit by IB'
+                                                     when ord.spec_status=5 and si.release_status='Complete' then 'Review verified by IB'
+                                                     when ord.spec_status=6 and si.release_status='Complete' then 'Delivered to Floor with Revision'
+                                            end SpecSheetStatus
+
+									    FROM tbl_sample_material_change_request sc 
+                                        left outer join tbl_sample_info si on sc.sample_order_no=si.sample_order_no
+                                        left outer join tbl_sample_material_change_request_details d on d.sample_order_no= sc.sample_order_no
+                                        left outer join tbl_bom_master bm on si.BOM_no=bm.bom_no
+                                        left outer join tbl_released_order_om ord on ord.sample_order_no=si.sample_order_no
+                                        WHERE si.cust_code<>'' $condition";
+
+                                
+
+				
+						$_SESSION[$_SESSION['SESS_MEMBER_ID'] . 'OUTPUT_FILE_NAME'] = 'Sample Change Request';
+                                    $_SESSION[$_SESSION['SESS_MEMBER_ID'] . 'SEARCH_QUERY'] = $sql;
+
+
+                                $rs = odbc_exec($conn_db, $sql);
+                                ?>
+                                <div class="col-md-9">
+                                    <div class="widget">
+                                        <div class="widget-title">
+                                        <a href="write_excel.php" id="excel" target="_blank"><img alt="" src="images/excel.png" title="Export ot Excel" ></a>
+                                        
+                                        <?php
+                                            echo $search_crite;
+                                        ?>
+                                    </div>
+                                    <div class="padded">
+                                        <?php
+                                        echo ODBCToHTMLTable($rs, 'class="table table-bordered datatable table-heading" id="datatable-1"', "");
+                                        ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php
+        }
+
+}
+?>
+<script>
+
+    $(function () {
+        var elements;
+        $.ajax({
+            type: "POST",
+            url: "ajax_material_element.php",
+            data: {token: "get_element"},
+            //cache: false,
+            success: function (html)
+            {
+                elements = html;
+                $('#element').html(elements);
+            }
+        });
+        var rowid = 500;
+        $('body').on('click', '#cmd_add_row', function () {
+
+            var element = '#element' + rowid;
+            $.ajax({
+                type: "POST",
+                url: "ajax_material_element.php",
+                data: {token: "get_element"},
+                cache: false,
+                success: function (html)
+                {
+                    $(element).html(html);
+                }
+            });
+            var slVal = 100 + rowid;
+            var newrow = '<tr id="row_add' + rowid + '">';
+            newrow += '<td><input type="hidden" name="sl[]" value="' + slVal + '" >';
+            newrow += '<select name="element[]" id="element' + rowid + '" class="input-medium" ><option></option></select>';
+            newrow += '</td>';
+            newrow += '<td>';
+            newrow += '<input type="text"  name="material[]" />';
+            newrow += '</td>';
+            newrow += '<td>';
+            newrow += '<a href="#" id="' + rowid + '"  class="drop btn btn-danger btn-mini" name="drop"> <i class="fa fa-trash-o fa-lg"></i></a> ';
+            newrow += '</td>';
+            newrow += '</tr>';
+            $("table#sample_material tr:last").after(newrow);
+            var aaa = '#ass_code_' + rowid;
+            $(aaa).focus();
+            rowid++;
+        });
+        //create a copy of sample and generate a sample order number 
+        $('.drop').live('click', function () {
+            var id = $(this).attr('id');
+            var r = confirm("Do you want to remove this row?");
+            if (r == true) {
+                var row = "#row_add" + id;
+                $(row).remove();
+            }
+        });
+        $("#sample_order_id").on("change", function () {
+
+            $.ajax({
+                url: "include/sample_bom.php",
+                data: {token: "sample_details", sample_order_id: $(this).val()},
+                beforeSend: function () {
+                    $("#dtls").removeClass("hide");
+                },
+                success: function (result) {
+                    $("#sample_details").html(result);
+                }
+            });
+        });
+        $("#sample_migrate_form").submit(function (event) {
+            var id = $("#sample_order_id").val();
+            var bom = $("#BOM_No").val();
+            var m = "Do you want to Migrate the sample order id : " + id + " with BOM " + bom + "?";
+            var r = confirm(m);
+            if (r === true) {
+                return;
+            }
+            event.preventDefault();
+        });
+
+
+    });
+
+</script>
+

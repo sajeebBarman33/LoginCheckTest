@@ -1,0 +1,22 @@
+		/*Master Table Update
+			@ 7 = released by ib after review
+			@ 6 = complete mode
+			@ 5 = commercial Edit mode
+			@ 4	= review mode
+			@ 3	= approved by admin
+			@ 2	= released by ib
+		*/
+
+
+AFTER 24-DEC-2017
+
+1 = 'NOT RELEASED'
+2 = 'RELEASED'
+3 = 'APPROVED'
+4 = 'SENT FOR REVIEW'
+5 = 'PARTIALLY ADJUSTED'
+6 = 'ADJUSTED'
+7 = 'RELEASED BY IB AFTER REVIEW'
+8 = 
+9 = 'HOLD BY EXPORT'
+0 = 'REMOVED'

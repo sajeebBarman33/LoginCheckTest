@@ -1,0 +1,41 @@
+<?php
+function sendEmailib($to,$cc,$subject,$message){
+    require 'PHPMailer/src/phpmailer.php';
+    require 'PHPMailer/src/smtp.php';
+
+// Create a new PHPMailer instance
+$mail = new PHPMailer\PHPMailer\PHPMailer;
+
+// Set up SMTP
+$mail->isSMTP();
+$mail->Host = 'mail.apexfootwearltd.com'; // Your SMTP server
+$mail->SMTPAuth = true;
+$mail->Username = 'ordermanage@apexfootwearltd.com'; // SMTP username
+$mail->Password = 'oms2014'; // SMTP password
+$mail->SMTPSecure = 'ssl'; // Enable TLS encryption, `ssl` also accepted
+$mail->Port = 465; // TCP port to connect to
+
+// Set up email
+$mail->setFrom('ordermanage@apexfootwearltd.com', 'Order Management System');
+
+
+$mail->addAddress($to);
+//$mail->addCC($cc);
+$ccRecipients = explode(',', $cc);
+    foreach ($ccRecipients as $ccRecipient) {
+        $mail->addCC(trim($ccRecipient));
+    }
+$mail->isHTML(true); // Set email format to HTML
+$mail->Subject = $subject;
+$mail->Body =$message;
+
+// Send the email
+if (!$mail->send()) {
+    echo 'Message could not be sent.';
+    echo 'Mailer Error: ' . $mail->ErrorInfo;
+} else {
+  //  echo 'Message has been sent';
+}
+}
+
+?>

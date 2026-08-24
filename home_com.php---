@@ -1,0 +1,131 @@
+<?php
+include "include/header.php";
+/**
+Shipment Planning Information Input and get Report from this class
+**/
+include "include/function_common.php";
+include "include/fnc_commercial.php";
+include "include/fnc_commercial_import_data.php";
+include "include/fnc_commercial_inbound_data.php";
+include "include/fnc_commercial_outbound_data.php";
+$comm= new Commercial();
+
+if(isset($_GET['m'])){
+	switch($_GET['m']){
+		case "shop_order_search_form":
+			$comm->shop_order_search_form();
+			break;
+			
+		case "shop_order_break_down":
+			shop_order_break_down();
+			break;
+		
+		case "production_status_upload":
+			production_status_upload();
+			break;
+			
+		case "shipment_planning_report":
+			report_shop_order_search_form();
+			break;
+			
+		case "shipment_plan_status_report":
+			shipment_plan_status_search_form();
+			break;
+			
+		case "shipment_booking_status_report":
+			shipment_booking_status_search_form();
+			break;
+			
+		case "shipment_documents_status_report":
+			shipment_documents_status_search_form();
+			break;
+			
+		case "ship_plan_upload_report":
+			ship_plan_upload_report_form();
+			break;
+			
+		case "in_bound_planning_report":
+			in_bound_report_search_form();
+			break;
+
+			// po reamin : add by Abid; 18072018
+		case "po_remain_qty_search":
+			po_remain_qty_search();
+			break;
+		case "po_remain_qty_report_search":
+			po_remain_qty_report_search();
+			break;
+	}
+}
+
+
+if(isset($_POST["sql"])){
+	switch($_POST['sql']){
+		case "shop_order_search_form_submit":
+			$comm->shipment_planning_info_entry_form();
+			break;
+
+		case "shipment_plan_entry_form_save":
+			$comm->shipment_plan_entry_form_save();
+			break;
+			
+		case "shop_order_break_down_submit":
+			shop_order_break_down_entry_form();
+			break;
+			
+		case "shop_order_break_down_save":
+			shop_order_break_down_save();
+			break;
+
+		case "shipment_plan_entry_form_update":
+			$comm->shipment_plan_entry_form_update();
+			$comm->shipment_planning_info_entry_form();
+			break;
+			
+		case "production_status_upload_form_save":
+			production_status_upload_save();
+			break;
+		
+		case "report_shop_order_search_form_submit":
+			shipment_planning_info_report();
+			break;
+		
+		case "shipment_plan_status_search_form_submit":
+			shipment_plan_status_info_report();
+			break;
+		
+		case "shipment_booking_status_search_form_submit":
+			shipment_booking_status_info_report();
+			break;
+		
+		case "shipment_documents_status_search_form_submit":
+			shipment_documents_status_info_report();
+			break;
+			
+		case "shipment_plan_upload_report_form_submit":
+			shipment_planupload_info_report();
+			break;
+			
+		case "in_bound_report_search_form_submit":
+			in_bound_report_info_report();
+			break;
+
+
+		/** Add by abid
+		date : 18072018
+		**/
+		case "po_remain_qty_search_submit":
+			po_remain_qty_search_submit();
+			break;
+		case "po_remain_qty_date_submit":
+			po_remain_qty_date_submit();
+			po_remain_qty_search();
+		break;
+
+		case "po_remain_qty_report_search_submit":
+			po_remain_qty_report_search_submit();
+		break;
+	}
+}
+include "include/footer.php";
+?>

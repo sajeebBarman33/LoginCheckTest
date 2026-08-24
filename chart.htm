@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="en">
+<head>
+    <title id='Description'>jqxChart Line Series Example</title>
+    <link rel="stylesheet" href="css/jqx.base.css" type="text/css" />
+    <script type="text/javascript" src="js/jquery.js"></script>
+    <script type="text/javascript" src="js/jqxcore.js"></script>
+    <script type="text/javascript" src="js/jqxdata.js"></script>
+    <script type="text/javascript" src="js/jqxchart.js"></script>
+    <script type="text/javascript">
+        $(document).ready(function () {
+            // prepare the data
+   	var source =
+		{
+			 datatype: "json",
+			 datafields: [
+				 { name: 'Date', type: 'date'},
+				 { name: 'Quantity'}
+			],
+			url: 'sample_data.php'
+		};		
+		
+	   var dataAdapter = new $.jqx.dataAdapter(source,
+		{
+			autoBind: true,
+			async: false,
+			downloadComplete: function () { },
+			loadComplete: function () { },
+			loadError: function (xhr, status, error) { alert('Error loading "' + source.url + '" : ' + error); } 
+		});
+
+         //   var dataAdapter = new $.jqx.dataAdapter(source, { async: false, autoBind: true, loadError: function (xhr, status, error) { alert('Error loading "' + source.url + '" : ' + error); } });
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            // prepare jqxChart settings
+            var settings = {
+                title: "Your Collected Order Quantity ",
+                description: "Porposed Wanted Delivery Date wise Order Quantity",
+                enableAnimations: true,
+                showLegend: true,
+                padding: { left: 10, top: 5, right: 10, bottom: 5 },
+                titlePadding: { left: 90, top: 0, right: 0, bottom: 10 },
+                source: dataAdapter,
+                categoryAxis:
+                    {
+                        dataField: 'Date',
+                        formatFunction: function (value) {
+                            return months[value.getMonth()];
+                        },
+                        toolTipFormatFunction: function (value) {
+                            return value.getDate() + '-' + months[value.getMonth()];
+                        },
+                        type: 'date',
+                        baseUnit: 'month',
+                        showTickMarks: true,
+                        tickMarksInterval: 10,
+                        tickMarksColor: '#888888',
+                        unitInterval: 1,
+                        showGridLines: true,
+                        gridLinesInterval: 10,
+                        gridLinesColor: '#888888',
+                        valuesOnTicks: true
+                    },
+                colorScheme: 'scheme05',
+                seriesGroups:
+                    [
+                        {
+                            type: 'line',
+                            valueAxis:
+                            {
+                                unitInterval: 500,
+                                minValue: 0,
+                                maxValue: 3000,
+                                displayValueAxis: true,
+                                description: 'Order Quantity',
+                                axisSize: 'auto',
+                                tickMarksColor: '#888888'
+                            },
+                            series: [
+                                    { dataField: 'Quantity', displayText: 'Order Quantity' }
+                                ]
+                        }
+                    ]
+            };
+
+            // setup the chart
+            $('#jqxChart').jqxChart(settings);
+
+        });
+    </script>
+</head>
+<body class='default'>
+    <div id='jqxChart' style="width:680px; height:400px">
+    </div>
+</body>
+</html>
